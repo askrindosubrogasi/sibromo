@@ -1,0 +1,24 @@
+/* Service worker SiBroMo 3.0: aset statis dari cache (buka instan & tahan sinyal lemah), permintaan ke Apps Script selalu ke jaringan.
+   Naikkan VERSI setiap kali frontend diperbarui agar cache lama dibersihkan. */
+const VERSI = 'sibromo-v3.0.0-1';
+const INTI = ['./', './index.html', './tv.html', './css/style.css', './css/tv.css', './js/config.js', './js/core.js', './js/charts.js', './js/pages-dash.js', './js/pages-ops.js', './js/pages-admin.js', './js/tv.js',
+  './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const LAZY = /\/vendor\/|fonts\.(googleapis|gstatic)\.com|cdn\.sheetjs\.com/;
+
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSI).then((c) => c.addAll(INTI)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSI).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', (e) => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || /script\.google(usercontent)?\.com|nominatim/.test(url.hostname) || url.pathname.endsWith('/js/config.js')) return; // API & config selalu jaringan
+  if (url.origin === location.origin && (req.mode === 'navigate' || /\.(html|js|css)$/.test(url.pathname)) && !/\/vendor\//.test(url.pathname)) {
+    // stale-while-revalidate untuk berkas aplikasi
+    e.respondWith(caches.open(VERSI).then((c) => c.match(req, { ignoreSearch: req.mode === 'navigate' }).then((hit) => {
+      const net = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
+      return hit || net;
+    })));
+    return;
+  }
+  if (url.origin === location.origin || LAZY.test(req.url)) {
+    e.respondWith(caches.open(VERSI).then((c) => c.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }))));
+  }
+});
