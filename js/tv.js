@@ -273,7 +273,11 @@
     $('#per').onchange = (e) => { S.ym = e.target.value; muat(true); };
     const body = $('#tvBody'); body.addEventListener('mouseenter', () => { S.hover = true; jeda(S.paused); }); body.addEventListener('mouseleave', () => { S.hover = false; jeda(S.paused); });
     addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'ArrowRight') tampil(S.idx + 1); else if (e.key === 'ArrowLeft') tampil(S.idx - 1); else if (e.key === ' ') { e.preventDefault(); jeda(!S.paused); } });
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { });
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      const adaSW = !!navigator.serviceWorker.controller; // layar TV: muat ulang otomatis saat versi baru terpasang
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (adaSW && !window.__sbMuatUlang) { window.__sbMuatUlang = 1; location.reload(); } });
+      navigator.serviceWorker.register('./sw.js').then((r) => r && r.update && r.update()).catch(() => { });
+    }
     muat(true); requestAnimationFrame(loop);
   });
   window.__tv = S;

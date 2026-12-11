@@ -4,7 +4,11 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.0.2';
+  const VERSI = '3.0.4';
+  // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
+  const BACKEND_MIN = '3.0.4';
+  const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
+  let peringatanVersi = false;
 
   // ================= Ikon (SVG garis 24px)
   const IC = {
@@ -98,6 +102,8 @@
     let j;
     try { j = await res.json(); } catch (e) { setSync('off'); throw new ApiError('Server membalas tidak valid. Pastikan deployment Web App diakses "Siapa saja".', 'BAD'); }
     setSync('ok');
+    // backend belum dideploy ulang sebagai "Versi baru" → beri tahu KP sekali per sesi
+    if (j.v && versiKurang(j.v, BACKEND_MIN) && !peringatanVersi && Sesi.me) { peringatanVersi = true; console.warn('Backend v' + j.v + ' < ' + BACKEND_MIN); if (Sesi.me.role === 'KP') setTimeout(() => toast('Server masih versi ' + j.v + ', aplikasi butuh ' + BACKEND_MIN + '. Di Apps Script: Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy.', 'bad', 15000), 800); }
     if (!j.success) {
       if (j.code === 'AUTH') { Sesi.hapus(); tampilLogin('Sesi berakhir. Silakan masuk kembali.'); }
       if (j.code === 'MUST_CHANGE') gantiSandiWajib();
@@ -554,7 +560,15 @@
   }
   function mulai() {
     temaAwal();
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { });
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      // versi frontend baru terpasang (service worker baru aktif) → muat ulang sekali agar langsung memakai berkas terbaru
+      const adaSW = !!navigator.serviceWorker.controller, t0 = Date.now();
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!adaSW || W.__sbMuatUlang) return; W.__sbMuatUlang = 1;
+        if (Date.now() - t0 < 20000 && !$('.overlay')) location.reload(); else toast('Versi baru SiBroMo tersedia. Muat ulang halaman (Ctrl+Shift+R) atau buka ulang aplikasi.', 'info', 12000);
+      });
+      navigator.serviceWorker.register('./sw.js').then((r) => r && r.update && r.update()).catch(() => { });
+    }
     if (Sesi.valid() && Sesi.me) mulaiApp(); else tampilLogin();
     W.addEventListener('resize', debounce(() => { const b = $('.gs-btn'); if (b) b.style.display = W.innerWidth < 1280 ? '' : 'none'; }, 200));
   }
