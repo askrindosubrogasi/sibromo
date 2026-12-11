@@ -393,14 +393,82 @@
         { l: '', f: (u) => '<button class="btn sm" data-ed="' + esc(u.username) + '">Ubah</button> <button class="btn sm" data-rs="' + esc(u.username) + '">Reset sandi</button>' }], rows, { maxH: 600 });
       box._l = l;
     }).catch((e) => ($('#ul', box).innerHTML = kosong('Gagal', esc(e.message))));
-    box.innerHTML = '<div class="filters"><div class="fld" style="flex:1"><label>Cari</label><input class="inp" id="uq"></div><div class="fld"><label>Peran</label><select class="inp" id="ur"><option value="">Semua</option><option>KP</option><option>RO</option><option>BO</option></select></div><button class="btn" id="kirimAwal">' + ic('send', 'sm') + 'Kirim Sandi Awal via WA</button><button class="btn pri" id="tambah">' + ic('plus', 'sm') + 'Tambah Pengguna</button></div><div id="ul">' + skel(6) + '</div>';
+    box.innerHTML = '<div class="filters"><div class="fld" style="flex:1"><label>Cari</label><input class="inp" id="uq"></div><div class="fld"><label>Peran</label><select class="inp" id="ur"><option value="">Semua</option><option>KP</option><option>RO</option><option>BO</option></select></div><button class="btn" id="sandiXls">' + ic('lock', 'sm') + 'Daftar Sandi Sementara (Excel)</button><button class="btn" id="kirimAwal">' + ic('send', 'sm') + 'Kirim Sandi Awal via WA</button><button class="btn pri" id="tambah">' + ic('plus', 'sm') + 'Tambah Pengguna</button></div><div id="ul">' + skel(6) + '</div>';
     $('#uq', box).oninput = A.debounce((e) => { st.q = e.target.value; muat(); }, 300);
     $('#ur', box).onchange = (e) => { st.role = e.target.value; muat(); };
-    const tampilSandi = (list) => modal({ title: 'Kata sandi sementara', body: '<p class="warn small" style="margin-top:0">Hanya tampil sekali. Sampaikan ke pengguna secara pribadi bila WhatsApp belum aktif; pengguna wajib menggantinya saat masuk.</p>' + tabel([{ l: 'Pengguna', f: (x) => esc(x.nama || x.username) + '<div class="t-sub">' + esc(x.username) + '</div>' }, { l: 'Sandi sementara', f: (x) => '<code style="font-size:15px">' + esc(x.sandiSementara) + '</code>' }, { l: 'WA', f: (x) => (x.wa ? pill('diantrekan', 'good') : pill('manual', 'warn')) }], list, { cards: false, maxH: 420 }) });
+    // Berkas Excel dibuat di browser dari respons reset (sandi tidak pernah disimpan di Sheets/Drive).
+    const xlsSandi = async (list) => {
+      const X = await A.Lib.xlsx(), l = box._l || [], n = new Date(), p2 = (v) => ('0' + v).slice(-2);
+      const isi = list.map((x) => Object.assign({}, l.filter((u) => u.username === x.username)[0] || {}, x))
+        .sort((a, b) => ((a.ro || '') + (a.unit || '') + a.username).localeCompare((b.ro || '') + (b.unit || '') + b.username));
+      const situs = location.origin + location.pathname.replace(/index\.html$/, '');
+      const aoa = [['Daftar Akun & Kata Sandi Sementara — SiBroMo 3.0'],
+        ['Dibuat ' + tgl(today()) + ' ' + p2(n.getHours()) + ':' + p2(n.getMinutes()) + ' WIB oleh ' + (A.boot.me.nama || '') + '. RAHASIA: bagikan ke masing-masing pengguna secara pribadi, lalu hapus berkas ini.'],
+        ['Alamat aplikasi: ' + situs + ' — pengguna wajib mengganti kata sandi saat masuk pertama.'], [],
+        ['No', 'Username', 'Kata Sandi Sementara', 'Nama', 'Peran', 'Kode Unit', 'Nama Unit', 'Kode RO', 'No. WhatsApp', 'Pengiriman']];
+      isi.forEach((x, i) => aoa.push([i + 1, x.username, x.sandiSementara, x.nama || '', x.role || '', x.unit || '', x.unitNama || '', x.ro || '',
+        x.noWa || (typeof x.wa === 'string' ? x.wa : ''), x.wa === true ? 'WA diantrekan' : 'Manual']));
+      const ws = X.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [5, 20, 22, 30, 7, 11, 34, 9, 16, 15].map((w) => ({ wch: w }));
+      ws['!autofilter'] = { ref: 'A5:J' + aoa.length };
+      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Sandi Sementara');
+      X.writeFile(wb, 'Sandi_Sementara_SiBroMo_' + n.getFullYear() + p2(n.getMonth() + 1) + p2(n.getDate()) + '_' + p2(n.getHours()) + p2(n.getMinutes()) + '.xlsx');
+      toast('Berkas Excel diunduh (' + isi.length + ' akun).', 'good');
+    };
+    const tampilSandi = (list, unduhLangsung) => {
+      const m = modal({ title: 'Kata sandi sementara', size: 'wide',
+        body: '<p class="warn small" style="margin-top:0">Hanya tampil sekali. Unduh Excel sekarang bila ingin membagikannya lewat berkas; setelah jendela ini ditutup, sandi tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat masuk.</p>' +
+          tabel([{ l: 'Pengguna', f: (x) => esc(x.nama || x.username) + '<div class="t-sub">' + esc(x.username) + '</div>' }, { l: 'Unit', f: (x) => esc(x.unitNama || x.unit || '') },
+            { l: 'Sandi sementara', f: (x) => '<code style="font-size:15px">' + esc(x.sandiSementara) + '</code>' }, { l: 'WA', f: (x) => (x.wa === true ? pill('diantrekan', 'good') : pill('manual', 'warn')) }], list, { cards: false, maxH: 420 }),
+        foot: '<button class="btn" data-x>Tutup</button><button class="btn pri" data-xls>' + ic('down', 'sm') + 'Unduh Excel</button>' });
+      $('[data-xls]', m.el).onclick = () => xlsSandi(list).catch((er) => toast('Gagal membuat Excel: ' + er.message, 'bad'));
+      if (unduhLangsung) xlsSandi(list).catch((er) => toast('Unduh otomatis gagal, tekan Unduh Excel: ' + er.message, 'warn'));
+    };
+    // Pilih pengguna → reset massal → Excel. Sandi lama tidak bisa dibaca ulang (hanya hash), jadi daftar ini = sandi sementara BARU.
+    const pilihSandi = () => {
+      const semua = (box._l || []).filter((u) => u.username !== A.boot.me.username), aktif = (u) => String(u.status).toLowerCase() === 'aktif';
+      const pil = {}; semua.forEach((u) => (pil[u.username] = aktif(u) && !u.last));
+      const st2 = { role: '', q: '' };
+      const m = modal({ title: 'Daftar Sandi Sementara (Excel)', size: 'wide', noFocus: true,
+        body: '<p class="warn small" style="margin-top:0">Kata sandi yang sudah ada <b>tidak bisa dibaca ulang</b> (aplikasi hanya menyimpan sandi teracak). Membuat daftar ini akan <b>mengganti</b> kata sandi pengguna yang dicentang dengan sandi sementara baru; sandi lama mereka, termasuk yang tercatat di log setup, tidak berlaku lagi dan sesi yang sedang masuk diakhiri.</p>' +
+          '<div class="filters" style="margin:10px 0"><div class="fld" style="flex:1"><label>Cari</label><input class="inp" id="pq"></div><div class="fld"><label>Peran</label><select class="inp" id="pr"><option value="">Semua</option><option>KP</option><option>RO</option><option>BO</option></select></div></div>' +
+          '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><span class="small muted">Centang cepat:</span><button class="btn sm" data-p="belum">Belum pernah login</button><button class="btn sm" data-p="wajib">Masih wajib ganti sandi</button><button class="btn sm" data-p="tampil">Semua yang tampil</button><button class="btn sm" data-p="kosong">Kosongkan</button></div>' +
+          '<div id="pl"></div><label class="row small mt-s" style="gap:8px;justify-content:flex-start"><input type="checkbox" id="pwa"> Kirim juga lewat WhatsApp (bila token Fonnte & No. WA terisi)</label>',
+        foot: '<span class="small muted" id="pn" style="margin-right:auto"></span><button class="btn" data-x>Batal</button><button class="btn pri" data-ok>' + ic('lock', 'sm') + 'Buat Sandi & Unduh Excel</button>' });
+      const tampil = () => semua.filter((u) => (!st2.role || u.role === st2.role) && (!st2.q || (u.username + ' ' + u.nama + ' ' + (u.unitNama || '') + ' ' + u.unit).toLowerCase().indexOf(st2.q.toLowerCase()) > -1));
+      const hitung = () => { const n = Object.keys(pil).filter((k) => pil[k]).length; $('#pn', m.el).textContent = n + ' pengguna dicentang'; $('[data-ok]', m.el).disabled = !n; };
+      const gambar = () => {
+        $('#pl', m.el).innerHTML = tabel([{ l: '', f: (u) => '<input type="checkbox" data-u="' + esc(u.username) + '"' + (pil[u.username] ? ' checked' : '') + ' aria-label="Pilih ' + esc(u.username) + '">' },
+          { l: 'Pengguna', f: (u) => '<span class="t-main">' + esc(u.nama) + '</span><div class="t-sub">' + esc(u.username) + '</div>' },
+          { l: 'Peran / Unit', f: (u) => pill(u.role, u.role === 'KP' ? 'navy' : u.role === 'RO' ? 'info' : 'kur') + ' ' + esc(u.unitNama || u.unit) },
+          { l: 'Status', f: (u) => (aktif(u) ? '' : pill(u.status, 'bad') + ' ') + (u.last ? '<span class="small">login ' + A.waktu(u.last) + '</span>' : pill('belum pernah login', 'warn')) }], tampil(), { cards: false, maxH: 380 });
+        hitung();
+      };
+      $('#pq', m.el).oninput = A.debounce((e) => { st2.q = e.target.value; gambar(); }, 250);
+      $('#pr', m.el).onchange = (e) => { st2.role = e.target.value; gambar(); };
+      m.el.addEventListener('change', (e) => { const c = e.target.closest('[data-u]'); if (c) { pil[c.dataset.u] = c.checked; hitung(); } });
+      m.el.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-p]');
+        if (b) {
+          const mode = b.dataset.p;
+          if (mode === 'kosong') Object.keys(pil).forEach((k) => (pil[k] = false));
+          else tampil().forEach((u) => (pil[u.username] = mode === 'tampil' ? true : mode === 'belum' ? aktif(u) && !u.last : aktif(u) && !!u.wajibGanti));
+          gambar(); return;
+        }
+        if (!e.target.closest('[data-ok]')) return;
+        const daftar = Object.keys(pil).filter((k) => pil[k]), sudah = semua.filter((u) => pil[u.username] && u.last).length;
+        if (!(await A.konfirmasi('Buat kata sandi sementara', 'Ganti kata sandi <b>' + daftar.length + ' pengguna</b> dengan sandi sementara baru' + (sudah ? ', termasuk <b>' + sudah + '</b> pengguna yang sudah pernah login (sandi mereka saat ini tidak berlaku lagi)' : '') + '? Berkas Excel langsung diunduh.', 'Buat & Unduh', !!sudah))) return;
+        const ok = $('[data-ok]', m.el); ok.disabled = true; ok.textContent = 'Memproses…';
+        try { const r = await act('user.reset', { daftar, kirimWa: $('#pwa', m.el).checked }); m.close(); tampilSandi(r, true); muat(); }
+        catch (er) { toast(er.message, 'bad'); ok.disabled = false; ok.innerHTML = ic('lock', 'sm') + 'Buat Sandi & Unduh Excel'; }
+      });
+      gambar();
+    };
     box.onclick = async (e) => {
       const ed = e.target.closest('[data-ed]'), rs = e.target.closest('[data-rs]');
       if (e.target.closest('#tambah') || ed) formUser(ed ? box._l.filter((u) => u.username === ed.dataset.ed)[0] : null, (r) => { muat(); if (r && r.sandiSementara) tampilSandi([{ username: r.username, sandiSementara: r.sandiSementara, wa: true }]); });
       if (rs) { if (!(await A.konfirmasi('Reset kata sandi', 'Buat kata sandi sementara baru untuk <b>' + esc(rs.dataset.rs) + '</b>? Sesi lamanya akan diakhiri dan sandi dikirim via WhatsApp bila aktif.', 'Reset'))) return; try { const r = await act('user.reset', { username: rs.dataset.rs }); tampilSandi(r); muat(); } catch (er) { toast(er.message, 'bad'); } }
+      if (e.target.closest('#sandiXls')) { if (!box._l) { toast('Daftar pengguna masih dimuat.', 'warn'); return; } pilihSandi(); return; }
       if (e.target.closest('#kirimAwal')) { if (!(await A.konfirmasi('Kirim sandi awal', 'Reset & kirim kata sandi sementara ke SEMUA pengguna aktif yang belum pernah login? Sandi juga ditampilkan sekali di layar ini.', 'Kirim'))) return; try { const r = await act('user.reset', { semuaBelumLogin: true }); tampilSandi(r); muat(); } catch (er) { toast(er.message, 'bad'); } }
     };
     muat();

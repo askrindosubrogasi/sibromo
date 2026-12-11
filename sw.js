@@ -1,6 +1,6 @@
 /* Service worker SiBroMo 3.0: aset statis dari cache (buka instan & tahan sinyal lemah), permintaan ke Apps Script selalu ke jaringan.
    Naikkan VERSI setiap kali frontend diperbarui agar cache lama dibersihkan. */
-const VERSI = 'sibromo-v3.0.4-1';
+const VERSI = 'sibromo-v3.0.5-1';
 const INTI = ['./', './index.html', './tv.html', './css/style.css', './css/tv.css', './js/config.js', './js/core.js', './js/charts.js', './js/pages-dash.js', './js/pages-ops.js', './js/pages-admin.js', './js/tv.js',
   './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-48.png',
   './assets/Logo_SiBroMo_2024.png', './assets/Logo_SiBroMo_2024_white.png', './assets/Logo_SiBroMo_mark.png', './assets/Logo_SiBroMo_mark_white.png',
