@@ -6,12 +6,14 @@ body.tv { background: #070b14; display: grid; place-items: center; font-family: 
 .stage { width: 1280px; height: 720px; border-radius: 18px; overflow: hidden; position: relative; background: radial-gradient(1200px 700px at 85% 110%, rgba(29, 74, 133, .55), transparent 60%), radial-gradient(900px 500px at -10% -20%, rgba(239, 127, 38, .10), transparent 60%), linear-gradient(160deg, #0B1120 0%, #0F1A30 100%); color: var(--text); transform-origin: center center; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); display: flex; flex-direction: column; }
 :root[data-theme="light"] .stage { background: radial-gradient(1200px 700px at 85% 110%, rgba(13, 44, 81, .10), transparent 60%), linear-gradient(160deg, #F7F9FE 0%, #EEF2FA 100%); }
 .tv-prog { position: absolute; top: 0; left: 0; height: 4px; background: var(--orange); width: 0; z-index: 5; }
-.tv-top { height: 64px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 22px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 55%, transparent); }
-.tv-top .brand { display: flex; align-items: center; gap: 10px; padding-right: 14px; border-right: 1px solid var(--border); height: 40px; }
+.tv-top { height: 64px; flex: none; display: flex; align-items: center; gap: 11px; padding: 0 20px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.tv-top .brand { display: flex; align-items: center; gap: 12px; padding-right: 14px; border-right: 1px solid var(--border); height: 40px; flex: none; }
+.tv-top .brand .sep { width: 1px; height: 26px; background: var(--border); }
 .tv-top .ttl { flex: 1; min-width: 0; }
+.tv-top .ttl .k { white-space: nowrap; overflow: hidden; }
 .tv-top .ttl .k { font-size: 11.5px; letter-spacing: .14em; color: var(--orange); font-weight: 700; display: flex; gap: 10px; align-items: center; }
 .tv-top .ttl .k .u { letter-spacing: 0; color: var(--text); background: var(--navy-bg); border: 1px solid var(--border); border-radius: 999px; padding: 1px 10px; font-weight: 600; font-size: 11.5px; }
-.tv-top .ttl h1 { font-size: 19px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-top .ttl h1 { font-size: 18px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-btn { height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .tv-btn:hover { border-color: var(--border-2); } select.tv-btn { padding-right: 8px; }
 .tv-clock { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }

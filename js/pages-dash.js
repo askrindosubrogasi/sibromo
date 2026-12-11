@@ -194,7 +194,7 @@
   A.pages.persetujuan = {
     judul: 'Persetujuan',
     async render(el, args, aktif) {
-      const me = A.boot.me, st = { jenis: '', bo: '', tertunda: false }, pilih = new Set();
+      const me = A.boot.me, a0 = args[0] || '', st = { jenis: ['jadwal', 'pipeline', 'anggaran'].indexOf(a0) > -1 ? a0 : '', bo: '', tertunda: a0 === 'tertunda' }, pilih = new Set();
       let data = null;
       el.innerHTML = '<div class="page-h"><div><div class="row"><h1>' + (me.role === 'KP' ? 'Persetujuan (pengganti KP)' : 'Persetujuan RO') + '</h1><span id="nMenunggu"></span></div><p>' + (me.role === 'KP' ? 'Pantau antrean nasional. Approval pengganti hanya untuk pengajuan yang tertunda > 2 hari kerja dan bila diaktifkan di Pengaturan.' : 'Tinjau dan putuskan pengajuan rencana kunjungan, pipeline, dan anggaran dari BO binaan') + '</p></div><div class="acts"><button class="btn pri" id="btnMassal" disabled>' + ic('check', 'sm') + 'Setujui Terpilih (0)</button></div></div>' +
         '<div class="card"><div class="filters" style="align-items:center"><div class="seg navy" id="jen"></div><span class="hdr-sp"></span><select class="inp" id="fbo" style="width:auto"><option value="">Semua BO' + (me.role === 'RO' ? ' Binaan' : '') + '</option>' + opsiBO('').map((u) => '<option value="' + u.Kode_Unit + '">' + esc(u.Nama_Singkat || u.Nama_Unit) + '</option>').join('') + '</select><button class="btn" id="ftt">' + ic('clock', 'sm') + '<span>Tertunda > 2 Hari Kerja</span></button></div></div><div class="items mt" id="list">' + skel(4) + '</div>';

@@ -4,10 +4,12 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.0.0';
+  const VERSI = '3.0.1';
 
   // ================= Ikon (SVG garis 24px)
   const IC = {
+    calp: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.5h5', calx: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4', board: 'M4 4h16v16H4zM9.5 4v11M14.5 4v7',
+    alarm: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M3 5.5 6 3M21 5.5 18 3', hourglass: 'M6 2h12M6 22h12M7 2v3l5 6 5-6V2M7 22v-3l5-6 5 6v3', undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
     home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', zap: 'M13 2 4 14h7l-1 8 9-12h-7z',
     approve: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM8 12l3 3 5-6', cal: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4', pipe: 'M6 2h9l5 5v15H6zM14 2v6h6M9 18v-3M12 18v-6M15 18v-4',
     pin: 'M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M9 21h6M10 17h4v4h-4z',
@@ -62,13 +64,14 @@
   // ================= Tema
   function temaAwal() { const t = store.get('sb_tema', null) || (W.matchMedia && W.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); D.documentElement.dataset.theme = t; return t; }
   function setTema(t) { D.documentElement.dataset.theme = t; store.set('sb_tema', t); $$('[data-logo]').forEach(logoSwap); W.dispatchEvent(new Event('sb-tema')); }
-  const LOGO = { sibromo: ['assets/Logo_SiBroMo_2024.png', 'assets/Logo_SiBroMo_2024_white.png'], askrindo: ['assets/Logo_Askrindo_1_Logo_Utama_Horizontal.png', 'assets/Logo_Askrindo_5_Logo_Putih.png'] };
-  function logoHtml(kind, h) { return '<span data-logo="' + kind + '" data-h="' + (h || 32) + '"></span>'; }
+  // Logo resmi: [tema terang, tema gelap]. 'mark' = simbol SiBroMo untuk sidebar ringkas.
+  const LOGO = { sibromo: ['assets/Logo_SiBroMo_2024.png', 'assets/Logo_SiBroMo_2024_white.png'], mark: ['assets/Logo_SiBroMo_mark.png', 'assets/Logo_SiBroMo_mark_white.png'], askrindo: ['assets/Logo_Askrindo_1_Logo_Utama_Horizontal.png', 'assets/Logo_Askrindo_5_Logo_Putih.png'] };
+  function logoHtml(kind, h, cls) { return '<span class="lg' + (cls ? ' ' + cls : '') + '" data-logo="' + kind + '" data-h="' + (h || 32) + '"></span>'; }
   function logoSwap(el) {
     const k = el.dataset.logo, dark = D.documentElement.dataset.theme === 'dark', src = LOGO[k][dark ? 1 : 0], h = el.dataset.h || 32;
     if (el.dataset.src === src) return; el.dataset.src = src;
-    const fb = k === 'sibromo' ? '<span class="wordmark"><span class="mk">S</span><span class="wm-text">SiBroMo</span></span>' : '<span class="wordmark ask">ASKRINDO</span>';
-    const img = new Image(); img.className = 'logo-img'; img.style.height = h + 'px'; img.alt = k === 'sibromo' ? 'SiBroMo' : 'Askrindo';
+    const fb = k === 'sibromo' ? '<span class="wordmark"><span class="mk">S</span><span class="wm-text">SiBroMo</span></span>' : k === 'mark' ? '<span class="wordmark"><span class="mk">S</span></span>' : '<span class="wordmark ask">ASKRINDO</span>';
+    const img = new Image(); img.className = 'logo-img'; img.style.height = h + 'px'; img.alt = k === 'askrindo' ? 'Askrindo Insurance' : 'SiBroMo — subrogasi mobile';
     img.onload = () => { el.innerHTML = ''; el.appendChild(img); }; img.onerror = () => { el.innerHTML = fb; }; img.src = src;
     if (!el.innerHTML) el.innerHTML = fb;
   }
@@ -346,12 +349,12 @@
     const scope = me.role === 'KP' ? 'Kantor Pusat — Nasional' : me.unitNama + ' · ' + me.unit;
     const mini = store.get('sb_mini', false);
     root.innerHTML = '<div class="app' + (mini ? ' mini' : '') + (me.role !== 'BO' ? ' nobnav' : '') + '" id="app">' +
-      '<aside class="sidebar" id="sidebar"><div class="sb-top">' + logoHtml('sibromo', 30) + '<span class="chip-ver">3.0</span></div>' +
+      '<aside class="sidebar" id="sidebar"><div class="sb-top">' + logoHtml('sibromo', 40, 'lg-full') + logoHtml('mark', 32, 'lg-mark') + '<span class="chip-ver">3.0</span></div>' +
       '<div class="sb-unit"><div class="k"><i></i>' + esc(lbl) + '</div><div class="v">' + esc(me.unitNama) + '</div></div>' +
       '<div class="sb-sec">' + (me.role === 'KP' ? 'Executive Command' : me.role === 'RO' ? 'Regional Command' : 'Menu Utama') + '</div><nav class="sb-nav" id="nav">' +
       menuPeran().map((m) => '<a class="nav-a" href="#/' + m[0] + '" data-nav="' + m[0] + '" data-tip="' + esc(m[1]) + '">' + ic(m[2]) + '<span class="lbl">' + esc(m[1]) + '</span>' + (m[3] ? '<span class="badge" data-badge="' + m[3] + '" hidden></span>' : '') + '</a>').join('') +
-      '</nav><div class="sb-bot"><a class="nav-a sb-out" data-act="keluar" data-tip="Keluar Sistem">' + ic('out') + '<span class="lbl">Keluar Sistem</span></a><div class="sb-foot">' + logoHtml('askrindo', 20) + '<span class="t">WIB · v' + VERSI + '</span></div></div></aside>' +
-      '<div class="main"><header class="header"><button class="icon-btn" data-act="sidebar" aria-label="Sembunyikan/munculkan menu">' + ic('menu') + '</button>' +
+      '</nav><div class="sb-bot"><a class="nav-a sb-out" data-act="keluar" data-tip="Keluar Sistem">' + ic('out') + '<span class="lbl">Keluar Sistem</span></a><div class="sb-foot">' + logoHtml('askrindo', 28) + '<span class="t">WIB · v' + VERSI + '</span></div></div></aside>' +
+      '<div class="main"><header class="header"><button class="icon-btn" data-act="sidebar" aria-label="Sembunyikan/munculkan menu">' + ic('menu') + '</button>' + logoHtml('sibromo', 28, 'hdr-logo') +
       '<span class="scope-chip"><i></i>' + esc(scope) + '</span><div class="gsearch" id="gs">' + ic('search', 'sm') + '<input id="gsq" placeholder="Cari debitur, No. CL, No. pipeline" autocomplete="off"><div class="res" id="gsr" hidden></div></div>' +
       '<span class="hdr-sp"></span><button class="icon-btn gs-btn" data-act="cari" aria-label="Cari">' + ic('search') + '</button><span class="sync" id="sync"><i></i><span>Menyambung…</span></span>' +
       '<button class="icon-btn" data-act="tema" aria-label="Mode gelap/terang" id="btnTema">' + ic(D.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon') + '</button>' +
@@ -403,17 +406,61 @@
     catch (e) { bp.innerHTML = '<div class="bad small">' + esc(e.message) + '</div>'; }
     bp.onclick = (e) => { const it = e.target.closest('[data-go]'); if (it && it.dataset.go) { bp.hidden = true; location.hash = '#/' + it.dataset.go; } };
   }
-  function popupLogin(items) {
-    if (!items || !items.length || sessionStorage.getItem('sb_pop')) return;
+  // ================= Kartu pengingat awal masuk ("Mulai bekerja")
+  const PGN_IKON = { rencana: 'calp', perubahan: 'calx', pipeline: 'board', overdue: 'alarm', tanpa: 'calx', tertunda: 'hourglass', anggaran: 'wallet', recov: 'money',
+    hariini: 'pin', besok: 'cal', belum: 'clock', kembali: 'undo', menunggu: 'hourglass', feedback: 'msg' };
+  function sapaanJam() { const h = new Date().getHours(); return h >= 4 && h < 11 ? 'Selamat Pagi' : h >= 11 && h < 15 ? 'Selamat Siang' : h >= 15 && h < 18 ? 'Selamat Sore' : 'Selamat Malam'; }
+  const kunciLewati = () => 'sb_pgn_skip_' + ((Sesi.me || {}).username || '');
+  function popupLogin(p, paksa) {
+    if (!p || !p.kartu) return;
+    const me = Sesi.me, hari = (App.boot && App.boot.today) || today();
+    if (!paksa && (sessionStorage.getItem('sb_pop') || store.get(kunciLewati(), '') === hari)) return;
     sessionStorage.setItem('sb_pop', '1');
-    const me = Sesi.me;
-    const m = modal({ title: me.role === 'BO' ? 'Pengingat untuk Anda' : 'Ringkasan antrean', body: '<p class="muted" style="margin:0 0 12px">' + (me.role === 'BO' ? 'Kegiatan, pipeline, dan catatan yang perlu perhatian.' : 'Item yang menunggu keputusan Anda.') + '</p>' + popItems(items), foot: '<button class="btn" data-x>Tutup</button>' });
-    m.body.onclick = (e) => { const it = e.target.closest('[data-go]'); if (it && it.dataset.go) { m.close(); location.hash = '#/' + it.dataset.go; } };
+    const tglTeks = new Date(p.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    const sub = [p.peran, tglTeks, p.total ? p.total.toLocaleString('id-ID') + ' hal perlu perhatian' : 'Tidak ada yang mendesak'].join(' · ');
+    const kartu = p.kartu.map((k, i) => '<button type="button" class="pgn-k t-' + esc(k.nada) + (k.n ? '' : ' nol') + '" data-go="' + esc(k.ke) + '" style="--i:' + i + '">' +
+      '<span class="top"><span class="ik">' + ic(PGN_IKON[k.k] || 'info') + '</span><span class="tag">' + esc(k.tag) + '</span></span>' +
+      '<span class="n" data-n="' + k.n + '">' + k.n.toLocaleString('id-ID') + '</span><span class="lab">' + esc(k.lab) + '</span>' +
+      '<span class="lnk">' + esc(k.aksi) + ' ' + ic('cr', 'sm') + '</span></button>').join('');
+    const sorot = (p.sorot || []).length ? '<div class="pgn-sorot"><div class="h">' + (me.role === 'BO' ? 'Agenda terdekat' : 'Sorotan') + '</div>' + p.sorot.map((x) => '<button type="button" class="it ' + esc(x.jenis) + '" data-go="' + esc(x.ke) + '"><span class="ik">' + ic(x.jenis === 'reward' ? 'trophy' : 'pin', 'sm') + '</span><span class="tx"><b>' + esc(x.judul) + '</b><span>' + esc(x.ket) + '</span></span>' + ic('cr', 'sm') + '</button>').join('') + '</div>' : '';
+    const ov = D.createElement('div'); ov.className = 'overlay pgn-ov';
+    ov.innerHTML = '<div class="modal pgn" role="dialog" aria-modal="true" aria-labelledby="pgnJ"><div class="pgn-h"><div><h2 id="pgnJ"></h2><p></p></div><button class="icon-btn" data-x aria-label="Tutup">' + ic('x') + '</button></div>' +
+      '<div class="pgn-b"><div class="pgn-grid">' + kartu + '</div>' + sorot + '</div>' +
+      '<div class="pgn-f"><label class="chk small"><input type="checkbox" id="pgnSkip"> Jangan tampilkan lagi hari ini</label><button class="btn navy lg mulai" data-x>Mulai bekerja</button></div></div>';
+    $('#pgnJ', ov).textContent = sapaanJam() + ', ' + me.nama + ' 👋'; $('.pgn-h p', ov).textContent = sub;
+    const tutup = () => { if ($('#pgnSkip', ov).checked) store.set(kunciLewati(), hari); ov.remove(); D.removeEventListener('keydown', esck); };
+    const esck = (e) => { if (e.key === 'Escape') tutup(); };
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov || e.target.closest('[data-x]')) return tutup();
+      const g = e.target.closest('[data-go]'); if (!g) return;
+      const ke = g.dataset.go; tutup();
+      if (ke === '#tanpa' || ke === '#recov') return daftarUnitPgn(p, ke.slice(1));
+      location.hash = '#/' + ke;
+    });
+    D.addEventListener('keydown', esck); D.body.appendChild(ov);
+    setTimeout(() => { const b = $('.mulai', ov); if (b && W.innerWidth > 767) b.focus(); }, 60);
+    // angka naik cepat (dimatikan bila pengguna memilih gerak dikurangi)
+    if (!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches)) $$('.pgn-k .n', ov).forEach((el) => {
+      const n = +el.dataset.n; if (n < 2) return; const t0 = performance.now(), d = 650;
+      const f = (t) => { const k = Math.min(1, (t - t0) / d), v = Math.round(n * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString('id-ID'); if (k < 1 && el.isConnected) requestAnimationFrame(f); };
+      el.textContent = '0'; requestAnimationFrame(f);
+    });
+  }
+  function daftarUnitPgn(p, jenis) {
+    const d = p.daftar || {}, l = d[jenis] || [];
+    const judul = jenis === 'tanpa' ? 'BO tanpa rencana disetujui minggu ini' : Sesi.me.role === 'BO' ? 'Hari kerja belum input recoveries' : 'BO belum input recoveries ' + (d.hkAkhir ? tgl(d.hkAkhir, false) : '');
+    const isi = l.length ? '<div class="items">' + l.map((u) => typeof u === 'string' ? '<a class="item" href="#/recoveries"><div class="body"><b>' + esc(tgl(u, false)) + '</b></div></a>' : '<div class="item"><div class="body"><b>' + esc(u.nama) + '</b> <span class="muted small">' + esc(u.kode) + '</span></div></div>').join('') + '</div>' : kosong(jenis === 'tanpa' ? 'Semua BO sudah memiliki rencana' : 'Semua BO sudah input');
+    const m = modal({ title: judul, body: isi, foot: '<button class="btn" data-kembali>' + ic('cl', 'sm') + 'Kembali ke ringkasan</button><button class="btn" data-x>Tutup</button>' });
+    $('[data-kembali]', m.el).onclick = () => { m.close(); popupLogin(p, true); };
+    m.body.onclick = (e) => { if (e.target.closest('a')) m.close(); };
+  }
+  async function bukaPengingat() {
+    try { const p = await get('pengingat', {}, { ttl: 30 }); popupLogin(p, true); } catch (e) { toast(e.message, 'bad'); }
   }
   function menuAkun() {
     const me = Sesi.me;
-    const m = modal({ title: 'Akun', size: 'narrow', body: '<div class="row"><span class="avatar">' + esc(inisial(me.nama)) + '</span><div><b>' + esc(me.nama) + '</b><div class="small muted">' + esc(me.username + ' · ' + me.role + ' · ' + me.unitNama) + '</div></div></div><div class="stack mt"><button class="btn block" data-a="sandi">' + ic('lock', 'sm') + 'Ganti kata sandi</button><button class="btn block" data-a="tema">' + ic('moon', 'sm') + 'Mode gelap/terang</button><button class="btn block danger" data-a="keluar">' + ic('out', 'sm') + 'Keluar Sistem</button></div>', foot: false });
-    m.body.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; m.close(); if (b.dataset.a === 'sandi') gantiSandi(false); else if (b.dataset.a === 'tema') setTema(D.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); else keluar(); };
+    const m = modal({ title: 'Akun', size: 'narrow', body: '<div class="row"><span class="avatar">' + esc(inisial(me.nama)) + '</span><div><b>' + esc(me.nama) + '</b><div class="small muted">' + esc(me.username + ' · ' + me.role + ' · ' + me.unitNama) + '</div></div></div><div class="stack mt"><button class="btn block" data-a="pengingat">' + ic('bell', 'sm') + 'Pengingat hari ini</button><button class="btn block" data-a="sandi">' + ic('lock', 'sm') + 'Ganti kata sandi</button><button class="btn block" data-a="tema">' + ic('moon', 'sm') + 'Mode gelap/terang</button><button class="btn block danger" data-a="keluar">' + ic('out', 'sm') + 'Keluar Sistem</button></div>', foot: false });
+    m.body.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; m.close(); if (b.dataset.a === 'pengingat') bukaPengingat(); else if (b.dataset.a === 'sandi') gantiSandi(false); else if (b.dataset.a === 'tema') setTema(D.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); else keluar(); };
   }
   function inputCepat() {
     const m = modal({ title: 'Input cepat', size: 'narrow', body: '<div class="stack">' + [['recoveries', 'money', 'Input Recoveries Harian'], ['jadwal/baru', 'cal', 'Buat Rencana Kunjungan'], ['realisasi', 'pin', 'Isi Realisasi Kegiatan'], ['pipeline/baru', 'pipe', 'Pipeline Baru'], ['anggaran', 'wallet', 'Ajukan Anggaran']].map((x) => '<a class="btn block lg" style="justify-content:flex-start" href="#/' + x[0] + '">' + ic(x[1]) + x[2] + '</a>').join('') + '</div>', foot: false });
@@ -424,7 +471,7 @@
   // ================= Login & ganti sandi
   function tampilLogin(pesan) {
     App.boot = null; clearTimeout(hbT);
-    $('#root').innerHTML = '<div class="login"><form class="login-card" id="fLogin" autocomplete="on"><div class="login-logos">' + logoHtml('sibromo', 38) + logoHtml('askrindo', 26) + '</div>' +
+    $('#root').innerHTML = '<div class="login"><form class="login-card" id="fLogin" autocomplete="on"><div class="login-logos">' + logoHtml('sibromo', 46) + logoHtml('askrindo', 36) + '</div>' +
       '<h1>Masuk SiBroMo 3.0</h1><p>Sistem Subrogasi Mobile · Divisi Subrogasi PT Askrindo</p>' + (pesan ? '<div class="pill warn" style="margin-bottom:12px;height:auto;padding:8px 12px;white-space:normal">' + esc(pesan) + '</div>' : '') +
       (!urlOk() ? '<div class="pill bad" style="margin-bottom:12px;height:auto;padding:8px 12px;white-space:normal">Konfigurasi belum lengkap: isi GAS_URL di js/config.js.</div>' : '') +
       '<div class="stack"><div class="fld"><label for="lu">Nama pengguna</label><input class="inp" id="lu" name="username" autocomplete="username" autocapitalize="none" required></div>' +
@@ -499,7 +546,7 @@
       if (menuBerubah) renderShell();
       setBadge(b.badge);
       if (awal || menuBerubah) route();
-      popupLogin(b.popup);
+      popupLogin(b.pengingat);
       heartbeat();
       // pra-muat halaman yang sering dibuka (latar, hemat: sekali per sesi)
       setTimeout(() => { if (me.role === 'BO') { get('jadwal.list', { dari: addD(today(), -7), sampai: addD(today(), 35), urut: 'lama', per: 200 }).catch(() => { }); get('pipeline.list', { status: 'Aktif', per: 50 }).catch(() => { }); } else { get('approval.list', {}).catch(() => { }); } }, 1500);

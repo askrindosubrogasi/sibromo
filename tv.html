@@ -7,7 +7,8 @@
   <meta name="theme-color" content="#0B1120">
   <meta name="robots" content="noindex">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="icon" href="./icons/favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
@@ -20,13 +21,13 @@
       <div class="tv-prog" id="prog"></div>
       <span class="jeda">JEDA</span>
       <header class="tv-top">
-        <div class="brand"><span data-logo="askrindo"></span></div>
+        <div class="brand"><span data-logo="sibromo" data-h="26"></span><span class="sep"></span><span data-logo="askrindo" data-h="28"></span></div>
         <div class="ttl"><div class="k">PERFORMANCE DASHBOARD <span class="u" id="unitLbl">Memuat…</span></div><h1 id="judul">Pencapaian Kinerja Subrogasi</h1></div>
         <select class="tv-btn" id="per" aria-label="Periode data"></select>
         <span class="tv-clock" id="clock"></span>
-        <button class="tv-btn" id="bTema" aria-label="Mode gelap/terang">☀︎ / ☾</button>
+        <button class="tv-btn" id="bTema" aria-label="Mode gelap/terang" title="Mode gelap/terang">☀︎/☾</button>
         <button class="tv-btn" id="bFull" aria-label="Layar penuh">⛶</button>
-        <button class="tv-btn" id="bKeluar">⇦ Keluar</button>
+        <button class="tv-btn" id="bKeluar" aria-label="Keluar Mode TV" title="Keluar Mode TV">⇦</button>
       </header>
       <main class="tv-body" id="tvBody"><div class="tv-msg">Memuat data kinerja…</div></main>
       <footer class="tv-bot">

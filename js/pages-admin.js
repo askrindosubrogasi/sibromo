@@ -8,11 +8,14 @@
 
   // =========================================================== PDF berkop & laporan eksekutif
   async function gambar(src) { try { const r = await fetch(src); if (!r.ok) return null; const b = await r.blob(); return await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); }); } catch (e) { return null; } }
+  // ukuran asli gambar agar logo kop tidak gepeng
+  function ukuran(d) { return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth / Math.max(1, i.naturalHeight)); i.onerror = () => ok(3); i.src = d; }); }
   A.pdfBaru = async function (judul, sub, landscape) {
     const J = await A.Lib.pdf(), doc = new J.jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' }), W = doc.internal.pageSize.getWidth();
     const l1 = await gambar('assets/Logo_SiBroMo_2024.png'), l2 = await gambar('assets/Logo_Askrindo_1_Logo_Utama_Horizontal.png');
-    if (l1) doc.addImage(l1, 'PNG', 14, 10, 30, 12); else { doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(13, 44, 81); doc.text('SiBroMo 3.0', 14, 18); }
-    if (l2) doc.addImage(l2, 'PNG', W - 54, 10, 40, 12); else { doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(13, 44, 81); doc.text('ASKRINDO', W - 14, 18, { align: 'right' }); }
+    const H = 12, r1 = l1 ? await ukuran(l1) : 0, r2 = l2 ? await ukuran(l2) : 0;
+    if (l1) doc.addImage(l1, 'PNG', 14, 10, H * r1, H); else { doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(13, 44, 81); doc.text('SiBroMo 3.0', 14, 18); }
+    if (l2) doc.addImage(l2, 'PNG', W - 14 - H * r2, 10, H * r2, H); else { doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(13, 44, 81); doc.text('ASKRINDO', W - 14, 18, { align: 'right' }); }
     doc.setDrawColor(239, 127, 38); doc.setLineWidth(0.8); doc.line(14, 25, W - 14, 25);
     doc.setTextColor(16, 24, 40); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(judul, 14, 33);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(71, 83, 107); doc.text((sub ? sub + ' · ' : '') + 'Dibuat ' + new Date().toLocaleString('id-ID') + ' oleh ' + A.boot.me.nama, 14, 39);

@@ -22,7 +22,14 @@
 
   // ---------------- tema (gelap default untuk TV)
   const tema = (t) => { D.documentElement.dataset.theme = t; try { localStorage.setItem('sb_tema_tv', t); } catch (e) { } $$('[data-logo]').forEach(logo); };
-  function logo(el) { const dark = D.documentElement.dataset.theme === 'dark', src = dark ? 'assets/Logo_Askrindo_5_Logo_Putih.png' : 'assets/Logo_Askrindo_1_Logo_Utama_Horizontal.png'; if (el.dataset.src === src) return; el.dataset.src = src; const i = new Image(); i.style.height = '30px'; i.alt = 'Askrindo'; i.onload = () => { el.innerHTML = ''; el.appendChild(i); }; i.onerror = () => { el.innerHTML = '<span style="font-family:var(--f-h);font-weight:700;font-size:18px;letter-spacing:.08em">ASKRINDO</span><span style="display:block;font-size:11px;color:var(--text-2)">SiBroMo 3.0</span>'; }; i.src = src; if (!el.innerHTML) el.innerHTML = '<span style="font-family:var(--f-h);font-weight:700;font-size:18px;letter-spacing:.08em">ASKRINDO</span>'; }
+  const LOGO = { sibromo: ['assets/Logo_SiBroMo_2024.png', 'assets/Logo_SiBroMo_2024_white.png', 'SiBroMo'], askrindo: ['assets/Logo_Askrindo_1_Logo_Utama_Horizontal.png', 'assets/Logo_Askrindo_5_Logo_Putih.png', 'ASKRINDO'] };
+  function logo(el) {
+    const L = LOGO[el.dataset.logo] || LOGO.askrindo, dark = D.documentElement.dataset.theme === 'dark', src = L[dark ? 1 : 0];
+    if (el.dataset.src === src) return; el.dataset.src = src;
+    const fb = '<span style="font-family:var(--f-h);font-weight:700;font-size:18px;letter-spacing:.06em">' + L[2] + '</span>';
+    const i = new Image(); i.style.height = (el.dataset.h || 30) + 'px'; i.style.display = 'block'; i.alt = L[2];
+    i.onload = () => { el.innerHTML = ''; el.appendChild(i); }; i.onerror = () => { el.innerHTML = fb; }; i.src = src; if (!el.innerHTML) el.innerHTML = fb;
+  }
   let t0 = 'dark'; try { t0 = localStorage.getItem('sb_tema_tv') || 'dark'; } catch (e) { } D.documentElement.dataset.theme = t0;
 
   // ---------------- data
@@ -248,7 +255,7 @@
     if (opts.indexOf(ym) < 0) opts.unshift(ym);
     sel.innerHTML = opts.map((v) => '<option value="' + v + '"' + (v === ym ? ' selected' : '') + '>Data s.d. ' + BLN[+v.slice(5, 7) - 1] + ' ' + v.slice(0, 4) + '</option>').join('');
   }
-  function jam() { const d = new Date(); $('#clock').innerHTML = '<i></i>' + HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' WIB'; }
+  function jam() { const d = new Date(); $('#clock').innerHTML = '<i></i>' + HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BLN[d.getMonth()] + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' WIB'; }
   function skala() { const st = $('#stage'), k = Math.min(innerWidth / 1280, innerHeight / 720); st.style.transform = 'scale(' + k + ')'; }
 
   D.addEventListener('DOMContentLoaded', () => {
