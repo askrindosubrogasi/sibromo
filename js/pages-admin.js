@@ -166,10 +166,12 @@
     async render(el, args, aktif) {
       const me = A.boot.me, kp = me.role === 'KP', st = { program: args[0] || '', level: me.role === 'RO' ? 'RO' : 'BO', kat: '' };
       el.innerHTML = skel(8);
-      const muat = () => swr('lb.get', { program: st.program, level: st.level }, (d) => { if (aktif()) tulis(d); }).catch((e) => { if (aktif()) el.innerHTML = '<div class="card pad">' + kosong('Leaderboard tidak tersedia', esc(e.message), kp ? '<button class="btn pri" data-a="setelan">Atur Program</button>' : '') + '</div>'; });
+      // tombol setelan pada tampilan kosong/galat (tampilan penuh memasang handler sendiri di tulis())
+      const ikatSetelan = () => { el.onclick = (e) => { if (e.target.closest('[data-a="setelan"]')) setelanLb(muat); }; };
+      const muat = () => swr('lb.get', { program: st.program, level: st.level }, (d) => { if (aktif()) tulis(d); }).catch((e) => { if (aktif()) { el.innerHTML = '<div class="card pad">' + kosong('Leaderboard tidak tersedia', esc(e.message), kp ? '<button class="btn pri" data-a="setelan">Atur Program</button>' : '') + '</div>'; ikatSetelan(); } });
       const kompBar = (sk, komp) => '<div class="minibars" style="width:220px;height:12px">' + komp.map((k) => '<i title="' + esc(k.Nama) + ': ' + (sk[k.Kode] === null ? '–' : sk[k.Kode]) + '" style="flex:' + k.Bobot + ';background:linear-gradient(to right,' + (WK[k.Kode] || 'var(--navy)') + ' ' + Math.max(0, Math.min(100, sk[k.Kode] || 0)) + '%,var(--surface-3) 0)"></i>').join('') + '</div>';
       function tulis(d) {
-        if (!d.program) { el.innerHTML = '<div class="page-h"><div><h1>Leaderboard & Reward</h1></div>' + (kp ? '<button class="btn pri" data-a="setelan">' + ic('sliders', 'sm') + 'Pengaturan Bobot & Program</button>' : '') + '</div><div class="card pad">' + kosong('Belum ada program reward', kp ? 'Buat program (mis. Subrogasi Award Triwulan I 2027) di Pengaturan Bobot & Program.' : '') + '</div>'; return; }
+        if (!d.program) { el.innerHTML = '<div class="page-h"><div><h1>Leaderboard & Reward</h1></div>' + (kp ? '<button class="btn pri" data-a="setelan">' + ic('sliders', 'sm') + 'Pengaturan Bobot & Program</button>' : '') + '</div><div class="card pad">' + kosong('Belum ada program reward', kp ? 'Buat program (mis. Subrogasi Award Triwulan I 2027) di Pengaturan Bobot & Program.' : '') + '</div>'; ikatSetelan(); return; }
         const p = d.program, rows = d.rows || [], flow = ['Draft', 'Berjalan', 'Difinalisasi', 'Diumumkan', 'Selesai'], idx = flow.indexOf(p.Status);
         const rowsK = st.kat ? rows.filter((r) => (r.label || []).some((l) => l.indexOf(st.kat) === 0)) : rows;
         const top = rows.slice(0, 3), lblHadiah = (r) => (r.label || []).map((l) => { const [k, n] = l.split('#'); const h = (d.hadiah || []).filter((x) => x.Kategori === k && +x.Peringkat === +n)[0]; return KAT[k] + (n > 1 ? ' ' + 'I'.repeat(Math.min(3, +n)) : ' I') + (h && h.Nominal ? ' · ' + rp(h.Nominal) : ''); });

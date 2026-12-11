@@ -4,7 +4,7 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.0.1';
+  const VERSI = '3.0.2';
 
   // ================= Ikon (SVG garis 24px)
   const IC = {
@@ -321,11 +321,11 @@
   // ================= Menu per peran
   const MENU = {
     KP: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan (pengganti)', 'approve', 'approval'],
-      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
+      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
       ['impor', 'Pengaturan > Impor Data', 'up'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tv', 'Mode TV', 'tv'],
       ['admin', 'Kelola User & Master', 'users'], ['pengaturan', 'Pengaturan', 'gear']],
     RO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
-      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'],
+      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'],
       ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tv', 'Mode TV', 'tv']],
     BO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['recoveries', 'Input Recoveries Harian', 'money'], ['jadwal', 'Jadwal Kegiatan', 'cal', 'kembali'], ['realisasi', 'Realisasi Kegiatan', 'pin'],
       ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'],

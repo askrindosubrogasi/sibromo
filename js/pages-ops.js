@@ -4,6 +4,10 @@
   'use strict';
   const A = window.App, { ic, esc, $, $$, num, rp, M, Mn, pct, tgl, tglS, today, addD, pd, ds, pill, stPill, katPill, swr, get, act, toast, modal, kosong, skel, tabel, buatForm } = A;
   const isBO = () => A.boot.me.role === 'BO';
+  // KP & RO mencatat kegiatan unitnya sendiri tanpa approval; BO mengajukan ke RO.
+  const langsung = () => A.boot.me.role === 'KP' || A.boot.me.role === 'RO';
+  const milik = (j) => j && j.Kode_Unit === A.boot.me.unit;
+  const lblBuat = () => (isBO() ? 'Buat Rencana' : 'Tambah Kegiatan');
   const prodOpsi = () => (A.boot.produk || []).filter((p) => p.Produk_Code !== 'KUR').map((p) => [p.Produk_Code, p.Nama_Produk]);
   const tujuanOpsi = () => (A.boot.tujuan || []).map((t) => [t.Nama, t.Nama]);
   const wajibTarget = (t) => { const x = (A.boot.tujuan || []).filter((y) => y.Nama === t)[0]; return x ? String(x.Wajib_Target).toUpperCase() === 'YA' : /penagihan|negosiasi|agunan/i.test(t || ''); };
@@ -46,11 +50,11 @@
   A.pages.jadwal = {
     judul: 'Jadwal Kegiatan',
     async render(el, args, aktif) {
-      if (args[0] === 'baru' && isBO()) return formJadwal(el, null);
+      if (args[0] === 'baru') return formJadwal(el, null);
       if (args[0] && args[0] !== 'baru') { A.pages.jadwal.render(el, [], aktif); return detailJadwal(args[0]); }
       const me = A.boot.me, st = A.store.get('st_jadwal', { view: 'daftar', status: '', mulai: senin(today()), ro: '', bo: '', bulan: today().slice(0, 7) });
       if (st.mulai < addD(senin(today()), -70) || st.mulai > addD(senin(today()), 70)) st.mulai = senin(today());
-      el.innerHTML = '<div class="page-h"><div><h1>Jadwal Kegiatan</h1><p>Rencana kunjungan mingguan & bulanan' + (isBO() ? '' : ' BO ' + (me.role === 'RO' ? 'binaan' : 'nasional')) + '</p></div><div class="acts">' + (isBO() ? '<a class="btn pri lg" href="#/jadwal/baru">' + ic('plus', 'sm') + 'Buat Rencana</a>' : '') + '</div></div>' +
+      el.innerHTML = '<div class="page-h"><div><h1>Jadwal Kegiatan</h1><p>Rencana kunjungan mingguan & bulanan' + (isBO() ? '' : ' BO ' + (me.role === 'RO' ? 'binaan' : 'nasional') + ', ditambah kegiatan ' + (me.role === 'RO' ? 'RO' : 'Kantor Pusat') + ' yang dicatat langsung tanpa approval') + '</p></div><div class="acts"><a class="btn pri lg" href="#/jadwal/baru">' + ic('plus', 'sm') + lblBuat() + '</a></div></div>' +
         '<div class="card"><div class="filters" style="align-items:center"><div class="seg navy" id="vw"><button data-v="daftar" class="' + (st.view === 'daftar' ? 'on' : '') + '">' + ic('list', 'sm') + ' Daftar</button><button data-v="kalender" class="' + (st.view === 'kalender' ? 'on' : '') + '">' + ic('cal', 'sm') + ' Kalender</button></div>' +
         (isBO() ? '' : '<div class="row" style="align-items:flex-end">' + A.filterUnitHtml(st, { produk: false }) + '</div>') + '<span class="hdr-sp"></span><div class="row" id="nav"></div></div>' +
         '<div class="filters" style="padding-top:0" id="chips"></div></div><div id="isi" class="mt">' + skel(5) + '</div>';
@@ -70,7 +74,7 @@
         $('#chips', el).innerHTML = '<div class="opts">' + [['', 'Semua', tot], ['Approved', 'Approved', h.Approved], ['Planned', 'Planned', h.Planned], ['Rescheduled', 'Rescheduled', h.Rescheduled], ['Completed', 'Completed', h.Completed], ['Cancelled', 'Cancelled', h.Cancelled]].map((c) => '<button data-s="' + c[0] + '" class="' + (st.status === c[0] ? 'on' : '') + '">' + c[1] + ' (' + (c[2] || 0) + ')</button>').join('') + '</div>';
         let rows = d.rows.filter((r) => !st.status || r.Status_Jadwal === st.status); rowsTerakhir = rows;
         if (st.view === 'kalender') { $('#isi', el).innerHTML = '<div class="card" style="overflow:hidden">' + kalender(rows, rentang(), st.bulan) + '</div>'; return; }
-        $('#isi', el).innerHTML = rows.length ? '<div class="items">' + rows.map(kartuJadwal).join('') + '</div>' : '<div class="card pad">' + kosong('Belum ada jadwal pada periode ini', isBO() ? 'Rencana yang Anda buat akan diajukan ke RO.' : '', isBO() ? '<a class="btn pri" href="#/jadwal/baru">' + ic('plus', 'sm') + 'Buat rencana</a>' : '') + '</div>';
+        $('#isi', el).innerHTML = rows.length ? '<div class="items">' + rows.map(kartuJadwal).join('') + '</div>' : '<div class="card pad">' + kosong('Belum ada jadwal pada periode ini', isBO() ? 'Rencana yang Anda buat akan diajukan ke RO.' : 'Kegiatan yang Anda tambahkan langsung tercatat tanpa approval.', '<a class="btn pri" href="#/jadwal/baru">' + ic('plus', 'sm') + lblBuat() + '</a>') + '</div>';
       };
       $('#isi', el).onclick = (e) => { const c = e.target.closest('[data-jd]'); if (c && !e.target.closest('a')) detailJadwal(c.dataset.jd, rowsTerakhir.filter((r) => r.ID_Jadwal === c.dataset.jd)[0]); };
       const muat = (lokal) => { const r = rentang(); swr('jadwal.list', { dari: r.dari, sampai: r.sampai, ro: st.ro, bo: st.bo, urut: 'lama', per: 500 }, (d) => { if (aktif()) tulis(d); }).catch((e) => { if (aktif()) $('#isi', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; }); };
@@ -79,12 +83,14 @@
   };
   function kartuJadwal(j) {
     const menunggu = j.Status_Approval === 'Menunggu' && (j.Status_Jadwal === 'Planned' || j.Status_Jadwal === 'Rescheduled');
-    return '<div class="item" data-jd="' + esc(j.ID_Jadwal) + '" style="cursor:pointer"><div class="body"><div class="row between"><div class="tags" style="margin:0">' + stPill(j.Status_Jadwal) + (j.Status_Approval === 'Dikembalikan' ? pill('Dikembalikan RO', 'bad') : '') + (j.Dibatalkan_KP ? pill('Dibatalkan KP', 'bad') : '') + '</div><span class="muted small">' + tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + esc(j.Jam_Kunjungan) : '') + '</span></div>' +
+    return '<div class="item" data-jd="' + esc(j.ID_Jadwal) + '" style="cursor:pointer"><div class="body"><div class="row between"><div class="tags" style="margin:0">' + stPill(j.Status_Jadwal) + (unitNonBO(j) ? pill('Kegiatan ' + unitNonBO(j) + ' · tanpa approval', 'navy') : '') + (j.Status_Approval === 'Dikembalikan' ? pill('Dikembalikan RO', 'bad') : '') + (j.Dibatalkan_KP ? pill('Dibatalkan KP', 'bad') : '') + '</div><span class="muted small">' + tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + esc(j.Jam_Kunjungan) : '') + '</span></div>' +
       '<div class="ttl mt-s">' + esc(j.Nama_Debitur) + ' <span class="cl">' + esc(j.Nomor_CL) + '</span></div><div class="meta">' + katPill(j.Produk_Code) + '<span>Tujuan: <b>' + esc(j.Tujuan) + '</b></span>' + (isBO() ? '' : '<span>' + esc(A.unitNama(j.Kode_Unit)) + ' · ' + esc(j.Nama_PIC) + '</span>') + '</div>' +
       '<div class="box row between"><span class="muted">Target Recoveries</span><b class="big">' + (j.Target_Recoveries ? rp(j.Target_Recoveries) : '–') + '</b></div>' +
       '<div class="meta">' + (menunggu ? '<span class="warn">' + ic('clock', 'sm') + ' Menunggu approval RO</span>' : '<span>' + ic('pin', 'sm') + ' ' + esc(j.Alamat_Kunjungan) + '</span>') + (j.Catatan_RO ? '<span>Catatan RO: <b>' + esc(j.Catatan_RO) + '</b></span>' : '') + '</div>' +
-      (isBO() && j.Status_Jadwal === 'Approved' && j.Tanggal_Kunjungan <= today() ? '<a class="btn pri block mt" href="#/realisasi/' + encodeURIComponent(j.ID_Jadwal) + '">Isi Realisasi ' + ic('cr', 'sm') + '</a>' : '') + '</div></div>';
+      (milik(j) && j.Status_Jadwal === 'Approved' && j.Tanggal_Kunjungan <= today() ? '<a class="btn pri block mt" href="#/realisasi/' + encodeURIComponent(j.ID_Jadwal) + '">Isi Realisasi ' + ic('cr', 'sm') + '</a>' : '') + '</div></div>';
   }
+  // 'KP' / 'RO' bila jadwal milik unit non-BO (dicatat tanpa approval), selain itu ''
+  function unitNonBO(j) { const u = (A.boot.units || []).filter((x) => x.Kode_Unit === j.Kode_Unit)[0]; return u && u.Level !== 'BO' ? (u.Level === 'KP' ? 'KP' : 'RO') : ''; }
   function kalender(rows, r, bulan) {
     const lb = libur(), by = {}; rows.forEach((j) => (by[j.Tanggal_Kunjungan] = by[j.Tanggal_Kunjungan] || []).push(j));
     const warna = { Planned: 'var(--surface-3)', Approved: 'var(--good-bg)', Rescheduled: 'var(--warn-bg)', Cancelled: 'var(--bad-bg)', Completed: 'var(--navy-bg)' };
@@ -99,10 +105,10 @@
     const m = modal({ title: 'Detail Jadwal', size: 'wide', body: skel(6), foot: '' });
     try {
       const d = await get('jadwal.get', { id }, { ttl: 10, solo: true }), j = d.jadwal, re = d.realisasi, me = A.boot.me;
-      const bisaEdit = isBO() && ['Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1 && j.Status_Approval !== 'Disetujui';
-      m.body.innerHTML = '<div class="tags">' + stPill(j.Status_Jadwal) + pill('Approval: ' + j.Status_Approval, j.Status_Approval === 'Disetujui' ? 'good' : j.Status_Approval === 'Dikembalikan' ? 'bad' : 'warn') + katPill(j.Produk_Code) + (j.Dibatalkan_KP ? pill('Dibatalkan KP: ' + j.Dibatalkan_KP, 'bad') : '') + '</div>' +
+      const bisaEdit = milik(j) && (langsung() ? ['Planned', 'Rescheduled', 'Approved'].indexOf(j.Status_Jadwal) > -1 : ['Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1 && j.Status_Approval !== 'Disetujui');
+      m.body.innerHTML = '<div class="tags">' + stPill(j.Status_Jadwal) + (unitNonBO(j) ? pill('Kegiatan ' + unitNonBO(j) + ' · tanpa approval', 'navy') : pill('Approval: ' + j.Status_Approval, j.Status_Approval === 'Disetujui' ? 'good' : j.Status_Approval === 'Dikembalikan' ? 'bad' : 'warn')) + katPill(j.Produk_Code) + (j.Dibatalkan_KP ? pill('Dibatalkan KP: ' + j.Dibatalkan_KP, 'bad') : '') + '</div>' +
         '<h2 class="mt-s">' + esc(j.Nama_Debitur) + ' <span class="muted small">' + esc(j.Nomor_CL) + '</span></h2><div class="kv mt">' +
-        [['Tanggal', tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + j.Jam_Kunjungan : '')], ['Kantor Cabang', A.unitNama(j.Kode_Unit)], ['PIC', j.Nama_PIC], ['Tujuan', j.Tujuan], ['SHS', rp(j.SHS)], ['Target Recoveries', j.Target_Recoveries ? rp(j.Target_Recoveries) : '–'],
+        [['Tanggal', tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + j.Jam_Kunjungan : '')], [unitNonBO(j) ? 'Unit' : 'Kantor Cabang', A.unitNama(j.Kode_Unit)], ['PIC', j.Nama_PIC], ['Tujuan', j.Tujuan], ['SHS', rp(j.SHS)], ['Target Recoveries', j.Target_Recoveries ? rp(j.Target_Recoveries) : '–'],
           ['Alamat', j.Alamat_Kunjungan], ['Koordinat', j.Latitude ? '<a href="' + esc(j.Link_Maps || 'https://www.google.com/maps?q=' + j.Latitude + ',' + j.Longitude) + '" target="_blank" rel="noopener">' + (+j.Latitude).toFixed(5) + ', ' + (+j.Longitude).toFixed(5) + '</a>' : '–'], ['No. Pipeline', j.Nomor_Pipeline || '–'], ['Diajukan', A.waktu(j.Diajukan_Pada)],
           ['Diputuskan', j.Diputuskan_Pada ? A.waktu(j.Diputuskan_Pada) + ' · ' + esc(j.Diputuskan_Oleh) : '–'], ['Catatan RO', j.Catatan_RO || '–']].concat(j.Tanggal_Lama ? [['Tanggal lama', tgl(j.Tanggal_Lama)], ['Alasan perubahan', j.Alasan_Perubahan]] : []).concat(j.Keterangan ? [['Keterangan', j.Keterangan]] : [])
           .map((x) => '<div><div class="k">' + x[0] + '</div><div class="v">' + (/^<a/.test(x[1]) ? x[1] : esc(x[1])) + '</div></div>').join('') + '</div>' +
@@ -112,10 +118,10 @@
         (d.rekon ? '<h3 class="mt">Rekonsiliasi Mitra Perbankan</h3><div class="box"><div class="kv">' + [['Mitra', d.rekon.Mitra_Bank], ['Periode data', d.rekon.Periode_Data], ['Debitur mitra / internal', d.rekon.Jml_Debitur_Mitra + ' / ' + d.rekon.Jml_Debitur_Internal], ['Nominal mitra / internal', rp(d.rekon.Nominal_Mitra) + ' / ' + rp(d.rekon.Nominal_Internal)], ['Selisih', rp(d.rekon.Selisih_Nominal) + ' · ' + d.rekon.Selisih_Debitur + ' debitur'], ['Status', d.rekon.Status_Rekon], ['Penyebab', d.rekon.Penyebab || '–'], ['Tindak lanjut', d.rekon.Tindak_Lanjut || '–']].map((x) => '<div><div class="k">' + x[0] + '</div><div class="v">' + esc(x[1]) + '</div></div>').join('') + '</div>' + (d.rekon.PDF_BA ? '<button class="btn sm mt" data-file="' + esc(d.rekon.PDF_BA) + '">' + ic('doc', 'sm') + 'Berita acara</button>' : '') + '</div>' : '');
       const f = [];
       if (bisaEdit) f.push('<button class="btn" data-a="edit">' + ic('edit', 'sm') + 'Ubah</button>');
-      if (isBO() && ['Approved', 'Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1) f.push('<button class="btn" data-a="resch">' + ic('cal', 'sm') + 'Ubah Tanggal</button>', '<button class="btn danger" data-a="batal">Batalkan</button>');
-      if (isBO() && (j.Status_Jadwal === 'Approved' || j.Status_Jadwal === 'Completed') && j.Tanggal_Kunjungan <= today()) f.push('<a class="btn pri" href="#/realisasi/' + encodeURIComponent(j.ID_Jadwal) + '">' + (re ? 'Ubah Realisasi' : 'Isi Realisasi') + '</a>');
-      if (!isBO()) f.push('<button class="btn" data-a="catat">' + ic('msg', 'sm') + 'Kirim Catatan</button>');
-      if (me.role === 'KP' && !j.Dibatalkan_KP) f.push('<button class="btn danger" data-a="invalid">Tandai Tidak Valid</button>');
+      if (milik(j) && ['Approved', 'Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1) f.push('<button class="btn" data-a="resch">' + ic('cal', 'sm') + 'Ubah Tanggal</button>', '<button class="btn danger" data-a="batal">Batalkan</button>');
+      if (milik(j) && (j.Status_Jadwal === 'Approved' || j.Status_Jadwal === 'Completed') && j.Tanggal_Kunjungan <= today()) f.push('<a class="btn pri" href="#/realisasi/' + encodeURIComponent(j.ID_Jadwal) + '">' + (re ? 'Ubah Realisasi' : 'Isi Realisasi') + '</a>');
+      if (!isBO() && !milik(j)) f.push('<button class="btn" data-a="catat">' + ic('msg', 'sm') + 'Kirim Catatan</button>');
+      if (me.role === 'KP' && !milik(j) && !j.Dibatalkan_KP) f.push('<button class="btn danger" data-a="invalid">Tandai Tidak Valid</button>');
       f.push('<button class="btn" data-x>Tutup</button>');
       m.foot.innerHTML = f.join('');
       m.el.onclick = async (e) => {
@@ -124,9 +130,9 @@
         const b = e.target.closest('[data-a]'); if (!b) return;
         if (b.dataset.a === 'edit') { m.close(); const pg = $('#page'), box = document.createElement('div'); pg.innerHTML = ''; pg.appendChild(box); formJadwal(box, j); }
         if (b.dataset.a === 'resch') {
-          const r = await A.mintaTeks('Ubah tanggal kunjungan', 'Alasan perubahan', true, 'Ajukan ulang', '<div class="fgrid" style="margin-bottom:12px"><div class="fld"><label>Tanggal baru</label><input class="inp" type="date" data-ex="tanggal" min="' + today() + '" value="' + esc(j.Tanggal_Kunjungan) + '"></div><div class="fld"><label>Jam</label><input class="inp" type="time" data-ex="jam" value="' + esc(j.Jam_Kunjungan) + '"></div></div>');
+          const r = await A.mintaTeks('Ubah tanggal kunjungan', 'Alasan perubahan', true, langsung() ? 'Simpan' : 'Ajukan ulang', '<div class="fgrid" style="margin-bottom:12px"><div class="fld"><label>Tanggal baru</label><input class="inp" type="date" data-ex="tanggal" min="' + today() + '" value="' + esc(j.Tanggal_Kunjungan) + '"></div><div class="fld"><label>Jam</label><input class="inp" type="time" data-ex="jam" value="' + esc(j.Jam_Kunjungan) + '"></div></div>');
           if (!r) return;
-          try { await act('jadwal.ubahTanggal', { id: j.ID_Jadwal, tanggal: r.extra.tanggal, jam: r.extra.jam, alasan: r.teks }); toast('Perubahan diajukan ulang ke RO.', 'good'); m.close(); A.route(); } catch (er) { toast(er.message, 'bad'); }
+          try { await act('jadwal.ubahTanggal', { id: j.ID_Jadwal, tanggal: r.extra.tanggal, jam: r.extra.jam, alasan: r.teks }); toast(langsung() ? 'Tanggal kegiatan diubah.' : 'Perubahan diajukan ulang ke RO.', 'good'); m.close(); A.route(); } catch (er) { toast(er.message, 'bad'); }
         }
         if (b.dataset.a === 'batal') { const al = await A.mintaTeks('Batalkan jadwal', 'Alasan pembatalan', true, 'Batalkan'); if (al === null) return; try { await act('jadwal.batal', { id: j.ID_Jadwal, alasan: al }); toast('Jadwal dibatalkan.', 'good'); m.close(); A.route(); } catch (er) { toast(er.message, 'bad'); } }
         if (b.dataset.a === 'catat') { m.close(); A.kirimCatatan && A.kirimCatatan({ refJenis: 'jadwal', refId: j.ID_Jadwal, unit: j.Kode_Unit, pic: j.Username_PIC, judul: 'Jadwal ' + j.Nama_Debitur }); }
@@ -137,14 +143,14 @@
   A.detailJadwal = detailJadwal;
   function formJadwal(el, j) {
     const me = A.boot.me, pics = (A.boot.pics || []).filter((p) => p.unit === me.unit);
-    el.innerHTML = '<div class="page-h"><div><a href="#/jadwal" class="small">' + ic('cl', 'sm') + ' Jadwal Kegiatan</a><h1>' + (j ? 'Ubah Rencana Kunjungan' : 'Buat Rencana Kunjungan') + '</h1><p>Rencana diajukan ke RO. Reminder H-1 dan Hari H berjalan setelah disetujui.</p></div></div><div class="card"><div class="card-b" id="fbox"></div><div class="savebar"><a class="btn" href="#/jadwal">Batal</a><button class="btn pri" id="simpan">' + ic('send', 'sm') + 'Simpan & Ajukan ke RO</button></div></div>';
+    el.innerHTML = '<div class="page-h"><div><a href="#/jadwal" class="small">' + ic('cl', 'sm') + ' Jadwal Kegiatan</a><h1>' + (langsung() ? (j ? 'Ubah Kegiatan' : 'Tambah Kegiatan') : (j ? 'Ubah Rencana Kunjungan' : 'Buat Rencana Kunjungan')) + '</h1><p>' + (langsung() ? 'Kegiatan ' + (me.role === 'RO' ? 'RO' : 'Kantor Pusat') + ' dicatat langsung tanpa approval dan dapat direalisasi pada harinya. Reminder H-1 dan Hari H tetap berjalan.' : 'Rencana diajukan ke RO. Reminder H-1 dan Hari H berjalan setelah disetujui.') + '</p></div></div><div class="card"><div class="card-b" id="fbox"></div><div class="savebar"><a class="btn" href="#/jadwal">Batal</a><button class="btn pri" id="simpan">' + ic(langsung() ? 'check' : 'send', 'sm') + (langsung() ? 'Simpan Kegiatan' : 'Simpan & Ajukan ke RO') + '</button></div></div>';
     let pt = null;
     const f = buatForm([
       { section: 'Kegiatan', icon: 'cal' },
       { k: 'Tanggal_Kunjungan', label: 'a. Tanggal Kunjungan', type: 'date', req: 1, min: today(), check: (x) => (x && x < today() ? 'Tidak boleh tanggal lampau.' : '') },
       { k: 'Jam_Kunjungan', label: 'Jam (opsional)', type: 'time' },
       { k: 'Username_PIC', label: 'b. Nama PIC', type: 'select', req: 1, opts: pics.map((p) => [p.username, p.nama]) },
-      { k: 'kc', label: 'c. Kantor Cabang', readonly: 1 },
+      { k: 'kc', label: isBO() ? 'c. Kantor Cabang' : 'c. Unit', readonly: 1 },
       { section: 'Debitur', icon: 'user' },
       { k: 'Nomor_CL', label: 'e. Nomor CL', req: 1, help: 'Bila CL sudah ada di Pipeline, data debitur terisi otomatis.', onChange: A.debounce((v, all, api) => cariCL(v, api), 600) },
       { k: 'Nama_Debitur', label: 'd. Nama Debitur/Principal', req: 1 },
@@ -167,7 +173,7 @@
     $('#simpan', el).onclick = async (e) => {
       if (!f.validate()) return toast('Periksa isian yang ditandai.', 'bad');
       A.sibuk(e.currentTarget, true);
-      try { const r = await act('jadwal.simpan', f.values()); toast('Jadwal disimpan & diajukan ke RO.', 'good'); location.hash = '#/jadwal'; } catch (er) { errForm(f, er); } finally { A.sibuk(e.currentTarget, false); }
+      try { const r = await act('jadwal.simpan', f.values()); toast(langsung() ? 'Kegiatan tercatat (tanpa approval).' : 'Jadwal disimpan & diajukan ke RO.', 'good'); location.hash = '#/jadwal'; } catch (er) { errForm(f, er); } finally { A.sibuk(e.currentTarget, false); }
     };
   }
 
@@ -180,7 +186,7 @@
       el.innerHTML = '<div class="page-h"><div><h1>Realisasi Kegiatan</h1><p>Isi hasil kunjungan dari jadwal berstatus Approved: foto bukti (tanggal divalidasi), titik GPS, hasil penagihan, dan tindak lanjut.</p></div></div><div class="card"><div class="tabs" id="tb"><button data-t="perlu" class="on">Perlu diisi</button><button data-t="riwayat">Riwayat realisasi</button></div><div id="isi" class="card-b">' + skel(4) + '</div></div>';
       $('#tb', el).onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; st.tab = b.dataset.t; $$('#tb button', el).forEach((x) => x.classList.toggle('on', x === b)); muat(); };
       const muat = () => {
-        if (st.tab === 'perlu') swr('jadwal.list', { realisasi: 1, dari: addD(today(), -60), sampai: today(), urut: 'lama', per: 200 }, (d) => { if (aktif() && st.tab === 'perlu') $('#isi', el).innerHTML = d.rows.length ? '<div class="items">' + d.rows.map(kartuJadwal).join('') + '</div>' : kosong('Tidak ada jadwal yang perlu direalisasi', 'Jadwal Approved akan muncul di sini pada hari kunjungan.'); });
+        if (st.tab === 'perlu') swr('jadwal.list', Object.assign({ realisasi: 1, dari: addD(today(), -60), sampai: today(), urut: 'lama', per: 200 }, isBO() ? {} : { milik: 1 }), (d) => { if (aktif() && st.tab === 'perlu') $('#isi', el).innerHTML = d.rows.length ? '<div class="items">' + d.rows.map(kartuJadwal).join('') + '</div>' : kosong('Tidak ada jadwal yang perlu direalisasi', 'Jadwal Approved akan muncul di sini pada hari kunjungan.'); });
         else swr('realisasi.list', { dari: addD(today(), -90), per: 100 }, (d) => {
           if (!aktif() || st.tab !== 'riwayat') return;
           $('#isi', el).innerHTML = tabel([{ l: 'Tanggal', f: (r) => tgl(r.Tanggal_Realisasi, false) }, { l: 'Debitur', f: (r) => '<span class="t-main">' + esc(r.Nama_Debitur) + '</span><div class="t-sub">' + esc(r.Nomor_CL) + ' · ' + esc(r.Tujuan) + '</div>' }, { l: 'Hasil', f: (r) => pill(r.Hasil_Penagihan, r.Hasil_Penagihan === 'Bayar' ? 'good' : r.Hasil_Penagihan === 'Janji Bayar' ? 'info' : 'warn') }, { l: 'Tertagih', n: 1, f: (r) => rp(r.Nominal_Tertagih) }, { l: 'Foto', f: (r) => pill(r.Metode_Baca_Tanggal || '-', 'navy') }, { l: 'Jarak', n: 1, f: (r) => (r.Jarak_Rencana_M !== '' ? '<span class="' + (r.Flag_Jarak === 'YA' ? 'bad' : '') + '">' + r.Jarak_Rencana_M + ' m</span>' : '–') }], d.rows, { klik: true });
@@ -366,7 +372,7 @@
       { section: 'Identitas', icon: 'pipe' },
       { k: 'Nomor_Pipeline', label: 'a. Nomor Pipeline', readonly: 1, ph: 'Otomatis: 0001/' + me.unit + '/MM/YYYY' },
       { k: 'Username_PIC', label: 'b. Nama PIC', type: 'select', req: 1, opts: pics.map((x) => [x.username, x.nama]) },
-      { k: 'kc', label: 'c. Kantor Cabang', readonly: 1 },
+      { k: 'kc', label: isBO() ? 'c. Kantor Cabang' : 'c. Unit', readonly: 1 },
       { k: 'Nama_Debitur', label: 'd. Nama Debitur/Principal', req: 1 },
       { k: 'Nomor_CL', label: 'e. Nomor Register/CL', req: 1, help: 'Satu CL hanya boleh satu pipeline aktif.' },
       { k: 'Produk_Code', label: 'f. Produk', type: 'select', req: 1, opts: prodOpsi },
