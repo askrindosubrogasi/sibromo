@@ -317,11 +317,41 @@
     }
   };
 
+  // ----- Sandi sementara: tampil sekali + unduh Excel (dipakai Kelola User & Data Uji). Berkas Excel dibuat di browser dari respons reset (sandi tidak pernah disimpan di Sheets/Drive).
+  async function xlsSandi(list, l) {
+      l = l || []; const X = await A.Lib.xlsx(), n = new Date(), p2 = (v) => ('0' + v).slice(-2);
+      const isi = list.map((x) => Object.assign({}, l.filter((u) => u.username === x.username)[0] || {}, x))
+        .sort((a, b) => ((a.ro || '') + (a.unit || '') + a.username).localeCompare((b.ro || '') + (b.unit || '') + b.username));
+      const situs = location.origin + location.pathname.replace(/index\.html$/, '');
+      const aoa = [['Daftar Akun & Kata Sandi Sementara — SiBroMo 3.0'],
+        ['Dibuat ' + tgl(today()) + ' ' + p2(n.getHours()) + ':' + p2(n.getMinutes()) + ' WIB oleh ' + (A.boot.me.nama || '') + '. RAHASIA: bagikan ke masing-masing pengguna secara pribadi, lalu hapus berkas ini.'],
+        ['Alamat aplikasi: ' + situs + ' — pengguna wajib mengganti kata sandi saat masuk pertama.'], [],
+        ['No', 'Username', 'Kata Sandi Sementara', 'Nama', 'Peran', 'Kode Unit', 'Nama Unit', 'Kode RO', 'No. WhatsApp', 'Pengiriman']];
+      isi.forEach((x, i) => aoa.push([i + 1, x.username, x.sandiSementara, x.nama || '', x.role || '', x.unit || '', x.unitNama || '', x.ro || '',
+        x.noWa || (typeof x.wa === 'string' ? x.wa : ''), x.wa === true ? 'WA diantrekan' : 'Manual']));
+      const ws = X.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [5, 20, 22, 30, 7, 11, 34, 9, 16, 15].map((w) => ({ wch: w }));
+      ws['!autofilter'] = { ref: 'A5:J' + aoa.length };
+      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Sandi Sementara');
+      X.writeFile(wb, 'Sandi_Sementara_SiBroMo_' + n.getFullYear() + p2(n.getMonth() + 1) + p2(n.getDate()) + '_' + p2(n.getHours()) + p2(n.getMinutes()) + '.xlsx');
+      toast('Berkas Excel diunduh (' + isi.length + ' akun).', 'good');
+  }
+  function tampilSandiM(list, unduhLangsung, l, onClose) {
+      const m = modal({ title: 'Kata sandi sementara', size: 'wide', onClose,
+        body: '<p class="warn small" style="margin-top:0">Hanya tampil sekali. Unduh Excel sekarang bila ingin membagikannya lewat berkas; setelah jendela ini ditutup, sandi tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat masuk.</p>' +
+          tabel([{ l: 'Pengguna', f: (x) => esc(x.nama || x.username) + '<div class="t-sub">' + esc(x.username) + '</div>' }, { l: 'Unit', f: (x) => esc(x.unitNama || x.unit || '') },
+            { l: 'Sandi sementara', f: (x) => '<code style="font-size:15px">' + esc(x.sandiSementara) + '</code>' }, { l: 'WA', f: (x) => (x.wa === true ? pill('diantrekan', 'good') : pill('manual', 'warn')) }], list, { cards: false, maxH: 420 }),
+        foot: '<button class="btn" data-x>Tutup</button><button class="btn pri" data-xls>' + ic('down', 'sm') + 'Unduh Excel</button>' });
+      $('[data-xls]', m.el).onclick = () => xlsSandi(list, l).catch((er) => toast('Gagal membuat Excel: ' + er.message, 'bad'));
+      if (unduhLangsung) xlsSandi(list, l).catch((er) => toast('Unduh otomatis gagal, tekan Unduh Excel: ' + er.message, 'warn'));
+      return m;
+  }
+
   // =========================================================== PENGATURAN (KP)
   A.pages.pengaturan = {
     judul: 'Pengaturan',
     async render(el, args, aktif) {
-      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, koneksi WhatsApp, hari libur</p></div><div class="acts"><a class="btn" href="#/impor">' + ic('up', 'sm') + 'Impor Data</a><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div>';
+      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, koneksi WhatsApp, hari libur</p></div><div class="acts"><a class="btn" href="#/impor">' + ic('up', 'sm') + 'Impor Data</a><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button><button data-t="uji">Data Uji</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div>';
       let C0 = null;
       const tab = async (t) => {
         $$('#tb button', el).forEach((b) => b.classList.toggle('on', b.dataset.t === t));
@@ -367,6 +397,38 @@
           $('#rekap', box).onclick = async (e) => { A.sibuk(e.currentTarget, true); try { await A.kirim('sistem.rekap', {}); toast('Rekap selesai.', 'good'); } catch (er) { toast(er.message, 'bad'); } finally { A.sibuk(e.currentTarget, false); } };
           $('#cache', box).onclick = () => { A.Cache.hapusSemua(); toast('Cache perangkat dibersihkan.', 'good'); };
         }
+        if (t === 'uji') {
+          const LBL = [['JADWAL_KUNJUNGAN', 'Jadwal kegiatan'], ['REALISASI_KUNJUNGAN', 'Realisasi kunjungan'], ['PIPELINE', 'Pipeline'], ['ANGGARAN', 'Pengajuan anggaran'], ['RECOVERIES_HARIAN', 'Input recoveries harian'],
+            ['TARGET_KINERJA', 'Target (baris)'], ['REALISASI_BULANAN', 'Realisasi bulanan (baris)'], ['FEEDBACK', 'Catatan & feedback'], ['NOTIFIKASI_LOG', 'Notifikasi akun uji']];
+          const muatUji = async () => {
+            box.innerHTML = skel(4);
+            let d; try { d = await get('datauji.status', {}, { fresh: true }); } catch (e) { box.innerHTML = kosong('Gagal memuat', esc(e.message)); return; }
+            const ada = d.total > 0;
+            box.innerHTML = '<p class="small muted" style="margin-top:0">Data uji ditempatkan di <b>6 unit khusus berkode UJI</b> (2 RO + 4 BO) dengan <b>6 akun berawalan uji.</b> Unit & akun sebenarnya tidak disentuh, RO/BO uji hanya melihat unit uji, dan akun uji tidak memiliki nomor WhatsApp sehingga tidak ada pesan ke PIC asli. Tanggal data mengikuti hari ini (jadwal lampau, hari ini, mendatang; pipeline; anggaran; input harian bulan berjalan; target & realisasi). Selama data uji ada, angka nasional di dasbor KP ikut menghitung unit uji.</p>' +
+              '<div class="grid g2 mt"><div class="card pad"><h3>Status</h3>' + (ada ? '<div class="kv mt">' + LBL.filter((x) => d.jumlah[x[0]]).map((x) => '<div><div class="k">' + x[1] + '</div><div class="v">' + A.ribu(d.jumlah[x[0]]) + '</div></div>').join('') + '<div><div class="k">Foto/berkas Drive</div><div class="v">' + d.berkas + '</div></div></div>' : '<p class="small muted">Belum ada data uji.</p>') +
+              '<div class="row mt" style="flex-wrap:wrap;gap:8px"><button class="btn pri" id="ujiBuat">' + ic('plus', 'sm') + (ada ? 'Buat Ulang Data Uji' : 'Buat Data Uji') + '</button>' + (ada ? '<button class="btn danger" id="ujiHapus">' + ic('trash', 'sm') + 'Hapus Semua Data Uji</button>' : '') + '</div></div>' +
+              '<div class="card pad"><h3>Akun uji</h3>' + (d.akun.length ? tabel([{ l: 'Akun', f: (u) => '<span class="t-main">' + esc(u.username) + '</span><div class="t-sub">' + esc(u.nama || '') + '</div>' }, { l: 'Unit', f: (u) => pill(u.role, u.role === 'RO' ? 'info' : 'kur') + ' ' + esc(u.unitNama || u.unit) }, { l: 'Login', f: (u) => (u.last ? A.waktu(u.last) : '<span class="muted">belum</span>') }], d.akun, { cards: false }) +
+                '<p class="small muted mt-s">Lupa sandinya? Buat sandi baru di Kelola User & Master → Pengguna → Daftar Sandi Sementara (Excel), cari "uji.".</p>' : '<p class="small muted">Belum ada akun uji.</p>') + '</div></div>' +
+              '<p class="warn small mt">Sebelum go-live: tekan <b>Hapus Semua Data Uji</b>. Yang dihapus: unit & akun uji, semua data milik unit/akun uji (termasuk yang dibuat saat mencoba aplikasi), notifikasi & catatan terkait, foto/PDF uji di Drive (dipindah ke Sampah). Data sebenarnya tidak ikut terhapus; AUDIT_LOG tetap disimpan sebagai jejak.</p>';
+            const bb = $('#ujiBuat', box), bh = $('#ujiHapus', box);
+            bb.onclick = async () => {
+              if (!(await A.konfirmasi(ada ? 'Buat ulang data uji' : 'Buat data uji', (ada ? 'Data uji yang ada sekarang (termasuk yang dibuat saat mencoba) dihapus lalu dibuat baru, dan <b>sandi akun uji diganti</b>. ' : '') + 'Proses ini memakan waktu ±1 menit. Lanjutkan?', ada ? 'Buat Ulang' : 'Buat'))) return;
+              A.sibuk(bb, true); toast('Membuat data uji… mohon tunggu ±1 menit.');
+              try { const r = await A.kirim('datauji.buat', {}); toast('Data uji ' + (r.diulang ? 'dibuat ulang' : 'dibuat') + ': ' + (r.jumlah.JADWAL_KUNJUNGAN || 0) + ' jadwal, ' + (r.jumlah.PIPELINE || 0) + ' pipeline, ' + r.akun.length + ' akun.', 'good'); A.Cache.hapusSemua(); tampilSandiM(r.akun, true, [], () => location.reload()); }
+              catch (er) { toast(er.message, 'bad'); A.sibuk(bb, false); }
+            };
+            if (bh) bh.onclick = async () => {
+              const v = await A.mintaTeks('Hapus semua data uji', 'Ketik HAPUS untuk mengonfirmasi', true, 'Hapus Permanen', '<p class="small" style="margin-top:0">Menghapus ' + d.akun.length + ' akun uji, ' + d.unit.length + ' unit uji, dan semua datanya. Tindakan ini tidak dapat dibatalkan (berkas Drive masuk Sampah).</p>');
+              if (v === null || v === undefined) return;
+              const ketik = typeof v === 'object' ? v.teks : v;
+              if (String(ketik).trim().toUpperCase() !== 'HAPUS') { toast('Konfirmasi tidak sesuai. Ketik HAPUS.', 'warn'); return; }
+              A.sibuk(bh, true); toast('Menghapus data uji… mohon tunggu.');
+              try { const r = await A.kirim('datauji.hapus', { konfirmasi: 'HAPUS' }); toast(r && r.total ? 'Data uji dihapus: ' + r.akun.length + ' akun, ' + r.unit.length + ' unit, ' + r.total + ' baris, ' + r.berkas + ' berkas.' : 'Tidak ada data uji.', 'good'); A.Cache.hapusSemua(); setTimeout(() => location.reload(), 1500); }
+              catch (er) { toast(er.message, 'bad'); A.sibuk(bh, false); }
+            };
+          };
+          muatUji();
+        }
       };
       $('#tb', el).onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) tab(b.dataset.t); };
       tab(args[0] || 'umum');
@@ -396,34 +458,7 @@
     box.innerHTML = '<div class="filters"><div class="fld" style="flex:1"><label>Cari</label><input class="inp" id="uq"></div><div class="fld"><label>Peran</label><select class="inp" id="ur"><option value="">Semua</option><option>KP</option><option>RO</option><option>BO</option></select></div><button class="btn" id="sandiXls">' + ic('lock', 'sm') + 'Daftar Sandi Sementara (Excel)</button><button class="btn" id="kirimAwal">' + ic('send', 'sm') + 'Kirim Sandi Awal via WA</button><button class="btn pri" id="tambah">' + ic('plus', 'sm') + 'Tambah Pengguna</button></div><div id="ul">' + skel(6) + '</div>';
     $('#uq', box).oninput = A.debounce((e) => { st.q = e.target.value; muat(); }, 300);
     $('#ur', box).onchange = (e) => { st.role = e.target.value; muat(); };
-    // Berkas Excel dibuat di browser dari respons reset (sandi tidak pernah disimpan di Sheets/Drive).
-    const xlsSandi = async (list) => {
-      const X = await A.Lib.xlsx(), l = box._l || [], n = new Date(), p2 = (v) => ('0' + v).slice(-2);
-      const isi = list.map((x) => Object.assign({}, l.filter((u) => u.username === x.username)[0] || {}, x))
-        .sort((a, b) => ((a.ro || '') + (a.unit || '') + a.username).localeCompare((b.ro || '') + (b.unit || '') + b.username));
-      const situs = location.origin + location.pathname.replace(/index\.html$/, '');
-      const aoa = [['Daftar Akun & Kata Sandi Sementara — SiBroMo 3.0'],
-        ['Dibuat ' + tgl(today()) + ' ' + p2(n.getHours()) + ':' + p2(n.getMinutes()) + ' WIB oleh ' + (A.boot.me.nama || '') + '. RAHASIA: bagikan ke masing-masing pengguna secara pribadi, lalu hapus berkas ini.'],
-        ['Alamat aplikasi: ' + situs + ' — pengguna wajib mengganti kata sandi saat masuk pertama.'], [],
-        ['No', 'Username', 'Kata Sandi Sementara', 'Nama', 'Peran', 'Kode Unit', 'Nama Unit', 'Kode RO', 'No. WhatsApp', 'Pengiriman']];
-      isi.forEach((x, i) => aoa.push([i + 1, x.username, x.sandiSementara, x.nama || '', x.role || '', x.unit || '', x.unitNama || '', x.ro || '',
-        x.noWa || (typeof x.wa === 'string' ? x.wa : ''), x.wa === true ? 'WA diantrekan' : 'Manual']));
-      const ws = X.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [5, 20, 22, 30, 7, 11, 34, 9, 16, 15].map((w) => ({ wch: w }));
-      ws['!autofilter'] = { ref: 'A5:J' + aoa.length };
-      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Sandi Sementara');
-      X.writeFile(wb, 'Sandi_Sementara_SiBroMo_' + n.getFullYear() + p2(n.getMonth() + 1) + p2(n.getDate()) + '_' + p2(n.getHours()) + p2(n.getMinutes()) + '.xlsx');
-      toast('Berkas Excel diunduh (' + isi.length + ' akun).', 'good');
-    };
-    const tampilSandi = (list, unduhLangsung) => {
-      const m = modal({ title: 'Kata sandi sementara', size: 'wide',
-        body: '<p class="warn small" style="margin-top:0">Hanya tampil sekali. Unduh Excel sekarang bila ingin membagikannya lewat berkas; setelah jendela ini ditutup, sandi tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat masuk.</p>' +
-          tabel([{ l: 'Pengguna', f: (x) => esc(x.nama || x.username) + '<div class="t-sub">' + esc(x.username) + '</div>' }, { l: 'Unit', f: (x) => esc(x.unitNama || x.unit || '') },
-            { l: 'Sandi sementara', f: (x) => '<code style="font-size:15px">' + esc(x.sandiSementara) + '</code>' }, { l: 'WA', f: (x) => (x.wa === true ? pill('diantrekan', 'good') : pill('manual', 'warn')) }], list, { cards: false, maxH: 420 }),
-        foot: '<button class="btn" data-x>Tutup</button><button class="btn pri" data-xls>' + ic('down', 'sm') + 'Unduh Excel</button>' });
-      $('[data-xls]', m.el).onclick = () => xlsSandi(list).catch((er) => toast('Gagal membuat Excel: ' + er.message, 'bad'));
-      if (unduhLangsung) xlsSandi(list).catch((er) => toast('Unduh otomatis gagal, tekan Unduh Excel: ' + er.message, 'warn'));
-    };
+    const tampilSandi = (list, unduhLangsung) => tampilSandiM(list, unduhLangsung, box._l || []);
     // Pilih pengguna → reset massal → Excel. Sandi lama tidak bisa dibaca ulang (hanya hash), jadi daftar ini = sandi sementara BARU.
     const pilihSandi = () => {
       const semua = (box._l || []).filter((u) => u.username !== A.boot.me.username), aktif = (u) => String(u.status).toLowerCase() === 'aktif';
