@@ -54,6 +54,11 @@ body.tv { background: #070b14; display: grid; place-items: center; font-family: 
 .stage.paused .jeda { display: block; }
 .tv-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--text-2); font-size: 16px; padding: 40px; }
 .tvmap { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; } .leaflet-container { background: #0e1626 !important; font-family: var(--f); }
+:root:not([data-theme="dark"]) .tvmap.leaflet-container { background: #e9eef5 !important; }
+:root[data-theme="dark"] .tvmap .leaflet-tile-pane { filter: brightness(.72) invert(1) contrast(.9) hue-rotate(200deg) saturate(.35); }
+.tvmap .leaflet-control-attribution { font-size: 11px; background: rgba(255,255,255,.75); }
+:root[data-theme="dark"] .tvmap .leaflet-control-attribution { background: rgba(15,23,42,.7); color: #cbd5e1; } :root[data-theme="dark"] .tvmap .leaflet-control-attribution a { color: #93c5fd; }
+.tvmap-info { position: absolute; top: 12px; right: 12px; z-index: 500; max-width: 420px; padding: 10px 14px; border-radius: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); font-size: 15px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 :root[data-theme="light"] .leaflet-container { background: #dbe4f2 !important; }
 .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .rk-row, .tbar > i { animation: none !important; } .slide { transition: none; } }

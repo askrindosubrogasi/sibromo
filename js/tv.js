@@ -114,16 +114,21 @@
       l.map((b, i) => '<div class="rk-row" style="grid-template-columns:36px 1.4fr 1fr 90px 90px 90px 100px;padding:5px 10px;animation:none"><span class="n">' + (i + 1) + '</span><b>' + esc(b.nama) + '</b><span class="sm">' + esc(b.roNama) + '</span>' + ['KUR', 'NON', 'GAB'].map((k) => '<b style="color:' + warna(b.u[k].sea.pct) + '">' + P(b.u[k].sea.pct) + '</b>').join('') + '<span style="text-align:right">' + M(b.u.GAB.sea.r) + '</span></div>').join('') + '</div></div></div>';
   }
   function sPeta() {
-    return head('12', 'Peta Kinerja Branch Office', 'Sebaran Capaian Seasonal Branch Office', 'Ukuran gelembung = realisasi YtD, warna = capaian seasonal (hijau ≥100%, kuning 80–99%, merah <80%). Dapat diperbesar dan digeser.') + '<div class="s-body"><div class="tc" style="flex:1;padding:0;position:relative"><div class="tvmap" id="tvmap"></div><div style="position:absolute;left:12px;bottom:12px;z-index:500" class="tc sm"><span class="lg-dot" style="background:var(--good)"></span>≥ 100% <span class="lg-dot" style="background:var(--warn);margin-left:10px"></span>80–99% <span class="lg-dot" style="background:var(--bad);margin-left:10px"></span>&lt; 80%</div></div></div>';
+    return head('12', 'Peta Kinerja Branch Office', 'Sebaran Capaian Seasonal Branch Office', 'Ukuran gelembung = realisasi YtD, warna = capaian seasonal (hijau ≥100%, kuning 80–99%, merah <80%). Dapat diperbesar dan digeser.') + '<div class="s-body"><div class="tc" style="flex:1;padding:0;position:relative"><div class="tvmap" id="tvmap"></div><div style="position:absolute;left:12px;bottom:12px;z-index:500" class="tc sm"><span class="lg-dot" style="background:var(--good)"></span>≥ 100% <span class="lg-dot" style="background:var(--warn);margin-left:10px"></span>80–99% <span class="lg-dot" style="background:var(--bad);margin-left:10px"></span>&lt; 80% <span class="lg-dot" style="background:#94A3B8;margin-left:10px"></span>Belum ada target</div><div class="tvmap-info" id="tvmapInfo" hidden></div></div></div>';
   }
   async function petaInit(el, d) {
     const box = $('#tvmap', el); if (!box) return;
     if (!window.L) { try { await new Promise((ok, no) => { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet.css'; D.head.appendChild(l); const s = D.createElement('script'); s.src = 'vendor/leaflet.js'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); } catch (e) { box.innerHTML = '<div class="tv-msg">Peta tidak dapat dimuat.</div>'; return; } }
     if (S.map) { S.map.remove(); S.map = null; }
-    const L = window.L, map = L.map(box, { zoomControl: true, attributionControl: false }).setView([-2.3, 117.5], 5);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (D.documentElement.dataset.theme === 'dark' ? 'dark_all' : 'light_all') + '/{z}/{x}/{y}{r}.png', { maxZoom: 12 }).addTo(map);
+    const L = window.L, map = L.map(box, { zoomControl: true, attributionControl: true }).setView([-2.3, 117.5], 5);
+    // Peta dasar OpenStreetMap (tanpa API key). Atribusi wajib menurut kebijakan OSM; tema gelap memakai filter CSS di tv.css.
+    map.attributionControl.setPrefix(false);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
     const mx = Math.max.apply(null, d.nasional.bo.map((b) => b.u.GAB.sea.r).concat([1]));
     d.nasional.bo.forEach((b) => { if (!b.lat || !b.lng) return; const pc = b.u.GAB.sea.pct, c = pc === null ? '#94A3B8' : pc >= 1 ? '#4ADE80' : pc >= 0.8 ? '#FBBF24' : '#F87171'; L.circleMarker([b.lat, b.lng], { radius: 5 + 22 * Math.sqrt(Math.max(0, b.u.GAB.sea.r) / mx), color: c, weight: 1.5, fillColor: c, fillOpacity: 0.45 }).addTo(map).bindTooltip('<b>' + esc(b.nama) + '</b><br>' + M(b.u.GAB.sea.r) + ' · ' + P(pc)); });
+    // semua BO tanpa target & realisasi → beri tahu bahwa datanya belum diimpor (gelembung abu-abu)
+    const ada = d.nasional.bo.some((b) => b.u.GAB.sea.pct !== null || b.u.GAB.sea.r > 0), info = $('#tvmapInfo', el);
+    if (info && !ada) { info.hidden = false; info.textContent = 'Belum ada data realisasi & target untuk periode ini. Impor lewat menu Pengaturan › Impor Data.'; }
     S.map = map; setTimeout(() => map.invalidateSize(), 300);
   }
   function sTabelBO(d) {
