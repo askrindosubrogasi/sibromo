@@ -4,7 +4,7 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.0.6';
+  const VERSI = '3.0.7';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
   const BACKEND_MIN = '3.0.6';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };

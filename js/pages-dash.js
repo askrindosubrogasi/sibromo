@@ -112,10 +112,15 @@
       function tulisTabel(d) {
         const fmtP = (x) => '<span class="' + kelas(x) + ' bold">' + pct(x) + '</span>', fmtY = (x) => (x === null ? '–' : '<span class="' + (x >= 0 ? 'good' : 'bad') + '">' + (x >= 0 ? '+' : '') + (x * 100).toFixed(1).replace('.', ',') + '%</span>');
         if (tabAktif.v === 'produk') {
-          $('#tbl', el).innerHTML = tabel([{ l: 'Produk / Bank', f: (r) => '<span class="' + (r.sub || r.total ? 'bold' : '') + '">' + esc(r.nama) + '</span>' }, { l: 'Realisasi MtD', n: 1, f: (r) => Mn(r.u.mtd.r) }, { l: 'Target MtD', n: 1, f: (r) => (d.bankTarget || !/^KUR_/.test(r.kode) ? Mn(r.u.mtd.t) : '–') },
-            { l: '% MtD', n: 1, f: (r) => (d.bankTarget || !/^KUR_/.test(r.kode) ? fmtP(r.u.mtd.pct) : '–') }, { l: 'Realisasi YtD', n: 1, f: (r) => Mn(r.u.sea.r) }, { l: 'Target Seasonal', n: 1, f: (r) => (d.bankTarget || !/^KUR_/.test(r.kode) ? Mn(r.u.sea.t) : '–') },
-            { l: '% Seasonal', n: 1, f: (r) => (d.bankTarget || !/^KUR_/.test(r.kode) ? fmtP(r.u.sea.pct) : '–') }, { l: '% Full Year', n: 1, f: (r) => (d.bankTarget || !/^KUR_/.test(r.kode) ? fmtP(r.u.fy.pct) : '–') }, { l: 'YoY (%)', n: 1, f: (r) => fmtY(r.u.yoy.pct) }],
-          d.produk.filter((r) => r.sub || r.total || r.u.sea.r || r.u.sea.t || r.u.yoy.p).map((r) => Object.assign({ _cls: r.total ? 'tot' : r.sub ? 'sub' : '' }, r)));
+          // Semua bank KUR dan semua produk NON KUR selalu tampil (juga saat angkanya masih 0), dikelompokkan A. KUR / B. NON KUR.
+          const adaT = (r) => d.bankTarget || !/^KUR_/.test(r.kode), g = (fn) => (r) => (r.grp ? '' : fn(r));
+          const baris = [{ grp: 1, kode: 'GRP_KUR', nama: 'A. KUR', _cls: 'grp kur' }];
+          d.produk.forEach((r) => { baris.push(Object.assign({ _cls: r.total ? 'tot' : r.sub ? 'sub' : '' }, r)); if (r.kode === 'SUB_KUR') baris.push({ grp: 1, kode: 'GRP_NON', nama: 'B. NON KUR', _cls: 'grp non' }); });
+          $('#tbl', el).innerHTML = tabel([{ l: 'Produk / Bank', f: (r) => (r.grp ? '<b>' + esc(r.nama) + '</b>' : '<span class="' + (r.sub || r.total ? 'bold' : 'ind') + '">' + esc(r.nama) + '</span>') },
+            { l: 'Realisasi MtD', n: 1, f: g((r) => Mn(r.u.mtd.r)) }, { l: 'Target MtD', n: 1, f: g((r) => (adaT(r) ? Mn(r.u.mtd.t) : '–')) },
+            { l: '% MtD', n: 1, f: g((r) => (adaT(r) ? fmtP(r.u.mtd.pct) : '–')) }, { l: 'Realisasi YtD', n: 1, f: g((r) => Mn(r.u.sea.r)) }, { l: 'Target Seasonal', n: 1, f: g((r) => (adaT(r) ? Mn(r.u.sea.t) : '–')) },
+            { l: '% Seasonal', n: 1, f: g((r) => (adaT(r) ? fmtP(r.u.sea.pct) : '–')) }, { l: '% Full Year', n: 1, f: g((r) => (adaT(r) ? fmtP(r.u.fy.pct) : '–')) }, { l: 'YoY (%)', n: 1, f: g((r) => fmtY(r.u.yoy.pct)) }],
+          baris);
         } else {
           const list = tabAktif.v === 'ro' ? d.ro : d.bo;
           $('#tbl', el).innerHTML = tabel([{ l: tabAktif.v === 'ro' ? 'Regional Office' : 'Branch Office', f: (r) => '<span class="t-main">' + esc(r.nama) + '</span><div class="t-sub">' + esc(r.kode) + '</div>' },

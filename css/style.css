@@ -182,7 +182,7 @@ textarea.inp { height: auto; min-height: 84px; padding: 10px 12px; resize: verti
 .tbl td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; } .tbl tr:last-child td { border-bottom: 0; }
 .tbl th.n, .tbl td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl tbody tr { transition: background .1s; } .tbl tbody tr.click { cursor: pointer; } .tbl tbody tr.click:hover { background: var(--surface-2); }
-.tbl tr.sub td { background: var(--surface-2); font-weight: 700; } .tbl tr.tot td { background: var(--navy); color: #fff; font-weight: 700; }
+.tbl tr.sub td { background: var(--surface-2); font-weight: 700; } .tbl tr.grp td { background: transparent; color: var(--text-2); font-size: 13px; letter-spacing: .04em; padding-top: 14px; padding-bottom: 6px; border-bottom: 2px solid var(--border-2); } .tbl tr.grp.kur td { color: var(--kur); } .tbl tr.grp.non td { color: var(--non); } .tbl .ind { padding-left: 14px; display: inline-block; } .tbl tr.tot td { background: var(--navy); color: #fff; font-weight: 700; }
 .tbl .t-main { font-weight: 600; } .tbl .t-sub { font-size: 12px; color: var(--text-2); }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
 
@@ -321,7 +321,7 @@ textarea.inp { height: auto; min-height: 84px; padding: 10px 12px; resize: verti
   table.tbl.cards td { border: 0; padding: 6px 14px; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
   table.tbl.cards td::before { content: attr(data-l); color: var(--text-2); font-size: 12px; text-align: left; font-weight: 500; flex: none; max-width: 45%; }
   table.tbl.cards td.n { text-align: right; } table.tbl.cards td[data-l=""]::before { display: none; } table.tbl.cards tr.tot td { background: transparent; color: inherit; }
-  table.tbl.cards tr.tot { background: var(--navy); color: #fff; } table.tbl.cards tr.tot td::before { color: rgba(255, 255, 255, .75); }
+  table.tbl.cards tr.tot { background: var(--navy); color: #fff; } table.tbl.cards tr.tot td::before { color: rgba(255, 255, 255, .75); } table.tbl.cards tr.grp { background: transparent; border: 0; box-shadow: none; padding: 10px 2px 0; } table.tbl.cards tr.grp td:not(:first-child) { display: none; } table.tbl.cards tr.grp td::before { display: none; } table.tbl.cards .ind { padding-left: 0; }
   .item { flex-direction: column; } .item .side { width: 100%; } .item .side .btn { flex: 1; }
   .item.rv { align-items: stretch; gap: 8px; } .item.rv > .row { width: 100% !important; }
   .savebar { position: fixed; left: 0; right: 0; bottom: 64px; border-radius: 0; padding: 10px 14px; z-index: 32; } .savebar .btn { flex: 1; }
