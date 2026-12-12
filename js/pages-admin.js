@@ -351,7 +351,7 @@
   A.pages.pengaturan = {
     judul: 'Pengaturan',
     async render(el, args, aktif) {
-      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, koneksi WhatsApp, hari libur</p></div><div class="acts"><a class="btn" href="#/impor">' + ic('up', 'sm') + 'Impor Data</a><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button><button data-t="uji">Data Uji</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div>';
+      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, koneksi WhatsApp, hari libur</p></div><div class="acts"><a class="btn" href="#/impor">' + ic('up', 'sm') + 'Impor Data</a><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button><button data-t="uji">Data Uji</button><button data-t="ai">Penyedia AI</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div>';
       let C0 = null;
       const tab = async (t) => {
         $$('#tb button', el).forEach((b) => b.classList.toggle('on', b.dataset.t === t));
@@ -396,6 +396,19 @@
           box.innerHTML = '<div class="grid g2"><div class="card pad"><h3>Rekap malam manual</h3><p class="small muted">Biasanya berjalan otomatis pukul 01.00 WIB: agregat harian, penanda tindak lanjut pipeline, leaderboard.</p><button class="btn" id="rekap">' + ic('refresh', 'sm') + 'Jalankan Sekarang</button></div><div class="card pad"><h3>Versi</h3><p class="small">Frontend v' + A.VERSI + ' · backend v' + esc(A.boot.versi) + '</p><p class="small muted">Pembaruan backend: Deploy → Kelola deployment → Edit → Versi baru (URL tetap).</p><button class="btn" id="cache">Bersihkan cache perangkat ini</button></div></div>';
           $('#rekap', box).onclick = async (e) => { A.sibuk(e.currentTarget, true); try { await A.kirim('sistem.rekap', {}); toast('Rekap selesai.', 'good'); } catch (er) { toast(er.message, 'bad'); } finally { A.sibuk(e.currentTarget, false); } };
           $('#cache', box).onclick = () => { A.Cache.hapusSemua(); toast('Cache perangkat dibersihkan.', 'good'); };
+        }
+        if (t === 'ai') {
+          box.innerHTML = '<p class="small muted" style="margin-top:0">Penyedia AI dipakai oleh <b>Asisten Tur Panduan</b> (menu Tur Panduan → Tanya Asisten) untuk menjawab pertanyaan cara memakai aplikasi. Isi kunci API minimal satu penyedia, pilih model, lalu tekan <b>Uji</b>. Kunci disimpan di Script Properties dan hanya tampil tersamar. Penyedia teratas dicoba lebih dulu; bila gagal atau kuota habis, otomatis pindah ke berikutnya.</p><div id="panelAi"></div>';
+          const segarAi = A.debounce(() => { A.kirim('boot', {}, { baca: true }).then((b) => { A.boot.ai = b.ai; A.store.set('sbb_' + A.boot.me.username, Object.assign({}, A.boot, { ai: b.ai })); }).catch(() => { }); }, 800);
+          A.Lib.aiSetup().then((AiSetup) => {
+            if (!$('#panelAi', box)) return;
+            AiSetup.pasang($('#panelAi', box), {
+              api: async (aksi, data) => { try { return await A.kirim(aksi, data, { lengkap: true }); } catch (er) { return { success: false, message: er.message }; } },
+              toast: (m, j) => toast(m, j === 'ok' ? 'good' : j === 'bad' ? 'bad' : 'info'),
+              konfirmasi: (html, op) => A.konfirmasi((op && op.judul) || 'Konfirmasi', html, (op && op.ok) || 'Ya', !!(op && op.bahaya)),
+              saatBerubah: segarAi
+            });
+          }).catch((er) => { box.innerHTML = kosong('Gagal memuat modul Penyedia AI', esc(er.message)); });
         }
         if (t === 'uji') {
           const LBL = [['JADWAL_KUNJUNGAN', 'Jadwal kegiatan'], ['REALISASI_KUNJUNGAN', 'Realisasi kunjungan'], ['PIPELINE', 'Pipeline'], ['ANGGARAN', 'Pengajuan anggaran'], ['RECOVERIES_HARIAN', 'Input recoveries harian'],

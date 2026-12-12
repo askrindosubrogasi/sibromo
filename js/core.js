@@ -4,14 +4,15 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.0.7';
+  const VERSI = '3.1.0';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.0.6';
+  const BACKEND_MIN = '3.1.0';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
   // ================= Ikon (SVG garis 24px)
   const IC = {
+    compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z',
     calp: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.5h5', calx: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4', board: 'M4 4h16v16H4zM9.5 4v11M14.5 4v7',
     alarm: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M3 5.5 6 3M21 5.5 18 3', hourglass: 'M6 2h12M6 22h12M7 2v3l5 6 5-6V2M7 22v-3l5-6 5 6v3', undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
     home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', zap: 'M13 2 4 14h7l-1 8 9-12h-7z',
@@ -93,14 +94,30 @@
   class ApiError extends Error { constructor(m, code, fields) { super(m); this.code = code; this.fields = fields; } }
   let online = true;
   function urlOk() { return CFG.GAS_URL && !/GANTI|XXXX/.test(CFG.GAS_URL); }
-  async function kirim(action, data) {
+  const jeda = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const LAMA = /realisasi\.foto|impor\.|dok\.simpan|laporan\.data|datauji\.|lb\.tetapkan|sistem\.rekap|libur\.sinkron|ai\./;
+  /** opt: baca (boleh diulang otomatis bila jaringan putus), sesudah (daftar baca di eksekusi yang sama), lengkap (kembalikan seluruh respons). */
+  async function kirim(action, data, opt) {
+    opt = opt || {};
     if (!urlOk()) throw new ApiError('Konfigurasi belum lengkap: isi GAS_URL di js/config.js.', 'CONFIG');
-    let res;
-    try {
-      res = await fetch(CFG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token: Sesi.token, data: data || {} }), redirect: 'follow' });
-    } catch (e) { setSync('off'); throw new ApiError('Tidak dapat terhubung ke server. Periksa koneksi internet.', 'NET'); }
+    const isi = Object.assign({}, data || {});
+    if (opt.sesudah && opt.sesudah.length) isi._sesudah = opt.sesudah;
     let j;
-    try { j = await res.json(); } catch (e) { setSync('off'); throw new ApiError('Server membalas tidak valid. Pastikan deployment Web App diakses "Siapa saja".', 'BAD'); }
+    for (let coba = 0; ; coba++) {
+      const ctrl = W.AbortController ? new AbortController() : null, batas = setTimeout(() => ctrl && ctrl.abort(), LAMA.test(action) ? 300000 : 45000);
+      let res;
+      try {
+        res = await fetch(CFG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token: Sesi.token, data: isi }), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined });
+      } catch (e) {
+        clearTimeout(batas);
+        if (opt.baca && coba < 2) { await jeda(600 * (coba + 1)); continue; }          // hanya BACA yang diulang; TULIS tidak pernah diulang diam-diam
+        setSync('off'); throw new ApiError(e && e.name === 'AbortError' ? 'Server tidak merespons (batas waktu). Coba lagi.' : 'Tidak dapat terhubung ke server. Periksa koneksi internet.', 'NET');
+      }
+      try { j = await res.json(); } catch (e) { clearTimeout(batas); setSync('off'); throw new ApiError('Server membalas tidak valid. Pastikan deployment Web App diakses "Siapa saja".', 'BAD'); }
+      clearTimeout(batas);
+      if (!j.success && j.code === 'BUSY' && coba < 2) { await jeda(800 * (coba + 1)); continue; }   // kunci server penuh: belum ada yang tertulis, aman diulang
+      break;
+    }
     setSync('ok');
     // backend belum dideploy ulang sebagai "Versi baru" → beri tahu KP sekali per sesi
     if (j.v && versiKurang(j.v, BACKEND_MIN) && !peringatanVersi && Sesi.me) { peringatanVersi = true; console.warn('Backend v' + j.v + ' < ' + BACKEND_MIN); if (Sesi.me.role === 'KP') setTimeout(() => toast('Server masih versi ' + j.v + ', aplikasi butuh ' + BACKEND_MIN + '. Di Apps Script: Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy.', 'bad', 15000), 800); }
@@ -110,52 +127,97 @@
       throw new ApiError(j.message || 'Gagal', j.code, j.fields);
     }
     if (j.nq) drainLatar();
-    return j.data;
+    return opt.lengkap ? j : j.data;
   }
   const Cache = {
     mem: {}, epoch: 0,
     k(a, d) { return a + '|' + JSON.stringify(d || {}); },
     lsKey(k) { const me = Sesi.me; return 'sbc_' + (me ? me.username : '-') + '_' + k; },
     get(k) { if (this.mem[k]) return this.mem[k]; const v = store.get(this.lsKey(k), null); if (v) this.mem[k] = v; return v; },
-    put(k, v, simpanLokal) { const e = { v, t: Date.now(), ep: this.epoch }; this.mem[k] = e; if (simpanLokal) { store.set(this.lsKey(k), e); this.idx(k); } },
+    put(k, v, simpanLokal, sd) { const e = { v, t: Date.now(), ep: this.epoch }; if (sd) e.sd = 1; this.mem[k] = e; if (simpanLokal) { store.set(this.lsKey(k), e); this.idx(k); } },
     idx(k) { const ix = store.get('sbc_idx', []); if (ix.indexOf(this.lsKey(k)) < 0) { ix.push(this.lsKey(k)); while (ix.length > 80) store.del(ix.shift()); store.set('sbc_idx', ix); } },
     hapusSemua() { this.mem = {}; store.get('sbc_idx', []).forEach((k) => store.del(k)); store.set('sbc_idx', []); }
   };
   const inflight = {};
   let antrean = [], jadwalBatch = null;
-  const BATCHABLE = /^(beranda|jadwal\.list|pipeline\.list|approval\.list|notif\.list|anggaran\.list|feedback\.list|realisasi\.list|recov\.get|dok\.list|pagu\.list|user\.list)$/;
+  const BATCHABLE = /^(beranda|jadwal\.list|jadwal\.get|pipeline\.list|pipeline\.get|approval\.list|notif\.list|anggaran\.list|feedback\.list|realisasi\.list|recov\.get|dok\.list|pagu\.list|user\.list|kinerja\.dashboard|pipeline\.dashboard|lb\.get|prognosa|config\.get|master\.list|libur\.list|datauji\.status|tur\.data)$/;
   function antreBatch(action, data) {
     return new Promise((resolve, reject) => {
       antrean.push({ action, data, resolve, reject });
       if (!jadwalBatch) jadwalBatch = setTimeout(async () => {
-        const list = antrean; antrean = []; jadwalBatch = null;
-        if (list.length === 1) { kirim(list[0].action, list[0].data).then(list[0].resolve, list[0].reject); return; }
-        try {
-          const out = await kirim('batch', { calls: list.map((x) => ({ action: x.action, data: x.data })) });
-          out.forEach((r, i) => (r && r.success ? list[i].resolve(r.data) : list[i].reject(new ApiError((r && r.message) || 'Gagal', r && r.code))));
-        } catch (e) { list.forEach((x) => x.reject(e)); }
+        const semua = antrean; antrean = []; jadwalBatch = null;
+        for (let i = 0; i < semua.length; i += 10) {              // server menerima maks. 10 aksi per batch
+          const list = semua.slice(i, i + 10);
+          if (list.length === 1) { kirim(list[0].action, list[0].data, { baca: true }).then(list[0].resolve, list[0].reject); continue; }
+          kirim('batch', { calls: list.map((x) => ({ action: x.action, data: x.data })) }, { baca: true })
+            .then((out) => out.forEach((r, k) => (r && r.success ? list[k].resolve(r.data) : list[k].reject(new ApiError((r && r.message) || 'Gagal', r && r.code)))), (e) => list.forEach((x) => x.reject(e)));
+        }
       }, 0);
     });
   }
   /** Baca data: kembalikan cache bila segar (< ttl detik, epoch sama), selain itu ambil dari server (permintaan kembar menumpang). */
   function get(action, data, opt) {
     opt = opt || {};
+    if (!opt.latar) rekam(action, data);
     const k = Cache.k(action, data), c = Cache.get(k), ttl = (opt.ttl === undefined ? 20 : opt.ttl) * 1000;
-    if (!opt.fresh && c && c.ep === Cache.epoch && Date.now() - c.t < ttl) return Promise.resolve(c.v);
+    if (c && c.ep === Cache.epoch) {
+      if (!opt.fresh && Date.now() - c.t < ttl) return Promise.resolve(c.v);
+      if (opt.fresh && c.sd && Date.now() - c.t < 8000) { c.sd = 0; return Promise.resolve(c.v); }   // baru saja dibaca bersama penyimpanan (_sesudah)
+    }
     if (inflight[k]) return inflight[k];
-    const p = (BATCHABLE.test(action) && !opt.solo ? antreBatch(action, data) : kirim(action, data)).then((v) => { Cache.put(k, v, opt.lokal !== false); return v; });
+    const ep = Cache.epoch;
+    const p = (BATCHABLE.test(action) && !opt.solo ? antreBatch(action, data) : kirim(action, data, { baca: true })).then((v) => { if (!(opt.latar && ep !== Cache.epoch)) Cache.put(k, v, opt.lokal !== false); return v; });
     inflight[k] = p; p.then(() => delete inflight[k], () => delete inflight[k]);
     return p;
   }
   /** SWR: render cache segera (bila ada), lalu render data terbaru. */
   function swr(action, data, render, opt) {
-    const k = Cache.k(action, data), c = Cache.get(k);
+    const k = Cache.k(action, data), c = Cache.get(k), basi = c && c.ep !== Cache.epoch, pg = basi ? $('#page .pg') : null;
     if (c) { try { render(c.v, true); } catch (e) { console.error(e); } }
-    return get(action, data, Object.assign({ ttl: c && c.ep === Cache.epoch ? 8 : 0 }, opt || {})).then((v) => { if (!c || JSON.stringify(c.v) !== JSON.stringify(v)) render(v, false); return v; })
-      .catch((e) => { if (!c) throw e; toast(e.message, 'bad'); });
+    if (pg) pg.classList.add('memuat-ulang');                  // data lama dari sebelum penyimpanan: tampil meredup sampai data baru tiba
+    const selesai = () => { if (pg) pg.classList.remove('memuat-ulang'); };
+    return get(action, data, Object.assign({ ttl: c && c.ep === Cache.epoch ? 8 : 0 }, opt || {})).then((v) => { selesai(); if (!c || JSON.stringify(c.v) !== JSON.stringify(v)) render(v, false); return v; })
+      .catch((e) => { selesai(); if (!c) throw e; toast(e.message, 'bad'); });
   }
-  /** Tulis data: tanpa cache; setelah berhasil seluruh cache baca ditandai basi (epoch). */
-  async function act(action, data) { const v = await kirim(action, data); Cache.epoch++; return v; }
+  /** Tulis data: 1 perjalanan jaringan. Data halaman yang akan ditampilkan sesudahnya ikut dibaca di eksekusi yang sama (_sesudah)
+   *  lalu langsung mengisi cache; cache lain ditandai basi (epoch). opt.ke = halaman tujuan setelah simpan (bila berpindah halaman). */
+  async function act(action, data, opt) {
+    opt = opt || {};
+    const keys = opt.sesudah === false ? [] : (opt.ke ? kunciHalaman(opt.ke) : ((App._rekam && App._rekam.keys) || []).slice(-4));
+    const j = await kirim(action, data, { lengkap: true, sesudah: keys });
+    Cache.epoch++;
+    (j.sesudah || []).forEach((r, i) => { const q = keys[i]; if (r && r.success && q) Cache.put(Cache.k(q[0], q[1]), r.data, true, true); });
+    return j.data;
+  }
+  // ---- Rekam data yang diminta tiap halaman → dipakai untuk prefetch & _sesudah (kunci persis sama dengan yang dipakai halaman)
+  function rekam(action, data) {
+    const r = App._rekam; if (!r || r.hal !== App.page || !BATCHABLE.test(action)) return;
+    const q = [action, data || {}], s = JSON.stringify(q);
+    r.keys = r.keys.filter((x) => JSON.stringify(x) !== s).concat([q]).slice(-4);
+    if (!r.detail && Date.now() - r.t0 < 2500 && Sesi.me) {        // permintaan awal halaman daftar (bukan detail/modal) disimpan per pengguna
+      const k = 'sbk_' + Sesi.me.username, o = store.get(k, {}), lama = o[r.hal] && o[r.hal].t === r.t0 ? o[r.hal].k : [];
+      o[r.hal] = { t: r.t0, k: lama.filter((x) => JSON.stringify(x) !== s).concat([q]).slice(-3) };
+      store.set(k, o);
+    }
+  }
+  /** Kunci data halaman: rekaman kunjungan terakhir, atau bawaan halaman (A.pages[x].muat) bila belum pernah dibuka. */
+  function kunciHalaman(hal, username) {
+    const u = username || (Sesi.me && Sesi.me.username), o = u ? store.get('sbk_' + u, {}) : {};
+    if (o[hal] && o[hal].k && o[hal].k.length) return o[hal].k.map((q) => [q[0], q[1]]);
+    const pg = App.pages[hal];
+    try { return pg && pg.muat && App.boot ? pg.muat() : []; } catch (e) { return []; }
+  }
+  /** Ambil lebih dulu data halaman (latar, tergabung 1 batch). */
+  function prefetch(halList) {
+    const daftar = []; halList.forEach((h) => kunciHalaman(h).forEach((q) => { const c = Cache.get(Cache.k(q[0], q[1])); if (!(c && c.ep === Cache.epoch && Date.now() - c.t < 60000)) daftar.push(q); }));
+    daftar.slice(0, 10).forEach((q) => get(q[0], q[1], { latar: true, ttl: 60 }).catch(() => { }));
+  }
+  const saatIdle = (fn, ms) => (W.requestIdleCallback ? W.requestIdleCallback(fn, { timeout: ms || 2500 }) : setTimeout(fn, 900));
+  /** Bangunkan mesin GAS & isi cache server selagi pengguna mengetik (ping GET tanpa CORS, maks. 1×/4 menit). */
+  function hangatkan() {
+    if (!urlOk()) return;
+    try { const t = +sessionStorage.getItem('sb_hangat') || 0; if (Date.now() - t < 240000) return; sessionStorage.setItem('sb_hangat', String(Date.now())); fetch(CFG.GAS_URL + '?w=1', { mode: 'no-cors' }).catch(() => { }); } catch (e) { }
+  }
   let drainT = null;
   function drainLatar() { clearTimeout(drainT); drainT = setTimeout(() => { kirim('notif.drain', {}).catch(() => { }); }, 600); }
 
@@ -164,6 +226,7 @@
   function muatJs(src) { return _lib[src] || (_lib[src] = new Promise((ok, no) => { const s = D.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete _lib[src]; no(new Error('Gagal memuat ' + src)); }; D.head.appendChild(s); })); }
   function muatCss(href) { if ($('link[href="' + href + '"]')) return; const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = href; D.head.appendChild(l); }
   const Lib = {
+    aiSetup: () => (W.AiSetup ? Promise.resolve(W.AiSetup) : muatJs('js/ai-setup.js').then(() => W.AiSetup)),
     xlsx: () => (W.XLSX ? Promise.resolve(W.XLSX) : muatJs('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js').catch(() => muatJs('vendor/xlsx.full.min.js')).then(() => W.XLSX)),
     pdf: () => (W.jspdf && W.jspdf.jsPDF.API.autoTable ? Promise.resolve(W.jspdf) : muatJs('vendor/jspdf.umd.min.js').then(() => muatJs('vendor/jspdf.plugin.autotable.min.js')).then(() => W.jspdf)),
     leaflet: () => { muatCss('vendor/leaflet.css'); return W.L ? Promise.resolve(W.L) : muatJs('vendor/leaflet.js').then(() => { W.L.Icon.Default.imagePath = 'vendor/images/'; return W.L; }); },
@@ -328,14 +391,14 @@
   const MENU = {
     KP: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan (pengganti)', 'approve', 'approval'],
       ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
-      ['impor', 'Pengaturan > Impor Data', 'up'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tv', 'Mode TV', 'tv'],
+      ['impor', 'Pengaturan > Impor Data', 'up'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv'],
       ['admin', 'Kelola User & Master', 'users'], ['pengaturan', 'Pengaturan', 'gear']],
     RO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
       ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'],
-      ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tv', 'Mode TV', 'tv']],
+      ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv']],
     BO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['recoveries', 'Input Recoveries Harian', 'money'], ['jadwal', 'Jadwal Kegiatan', 'cal', 'kembali'], ['realisasi', 'Realisasi Kegiatan', 'pin'],
       ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'],
-      ['dokumen', 'Dokumen & SOP', 'book'], ['tv', 'Mode TV', 'tv']]
+      ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv']]
   };
   const BNAV = [['beranda', 'Beranda', 'home'], ['jadwal', 'Jadwal', 'cal'], ['+', 'Input', 'plusc'], ['pipeline', 'Pipeline', 'pipe'], ['lainnya', 'Lainnya', 'more']];
 
@@ -465,8 +528,8 @@
   }
   function menuAkun() {
     const me = Sesi.me;
-    const m = modal({ title: 'Akun', size: 'narrow', body: '<div class="row"><span class="avatar">' + esc(inisial(me.nama)) + '</span><div><b>' + esc(me.nama) + '</b><div class="small muted">' + esc(me.username + ' · ' + me.role + ' · ' + me.unitNama) + '</div></div></div><div class="stack mt"><button class="btn block" data-a="pengingat">' + ic('bell', 'sm') + 'Pengingat hari ini</button><button class="btn block" data-a="sandi">' + ic('lock', 'sm') + 'Ganti kata sandi</button><button class="btn block" data-a="tema">' + ic('moon', 'sm') + 'Mode gelap/terang</button><button class="btn block danger" data-a="keluar">' + ic('out', 'sm') + 'Keluar Sistem</button></div>', foot: false });
-    m.body.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; m.close(); if (b.dataset.a === 'pengingat') bukaPengingat(); else if (b.dataset.a === 'sandi') gantiSandi(false); else if (b.dataset.a === 'tema') setTema(D.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); else keluar(); };
+    const m = modal({ title: 'Akun', size: 'narrow', body: '<div class="row"><span class="avatar">' + esc(inisial(me.nama)) + '</span><div><b>' + esc(me.nama) + '</b><div class="small muted">' + esc(me.username + ' · ' + me.role + ' · ' + me.unitNama) + '</div></div></div><div class="stack mt"><button class="btn block" data-a="pengingat">' + ic('bell', 'sm') + 'Pengingat hari ini</button><button class="btn block" data-a="tur">' + ic('compass', 'sm') + 'Tur Panduan</button><button class="btn block" data-a="sandi">' + ic('lock', 'sm') + 'Ganti kata sandi</button><button class="btn block" data-a="tema">' + ic('moon', 'sm') + 'Mode gelap/terang</button><button class="btn block danger" data-a="keluar">' + ic('out', 'sm') + 'Keluar Sistem</button></div>', foot: false });
+    m.body.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; m.close(); if (b.dataset.a === 'pengingat') bukaPengingat(); else if (b.dataset.a === 'tur') location.hash = '#/tur'; else if (b.dataset.a === 'sandi') gantiSandi(false); else if (b.dataset.a === 'tema') setTema(D.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); else keluar(); };
   }
   function inputCepat() {
     const m = modal({ title: 'Input cepat', size: 'narrow', body: '<div class="stack">' + [['recoveries', 'money', 'Input Recoveries Harian'], ['jadwal/baru', 'cal', 'Buat Rencana Kunjungan'], ['realisasi', 'pin', 'Isi Realisasi Kegiatan'], ['pipeline/baru', 'pipe', 'Pipeline Baru'], ['anggaran', 'wallet', 'Ajukan Anggaran']].map((x) => '<a class="btn block lg" style="justify-content:flex-start" href="#/' + x[0] + '">' + ic(x[1]) + x[2] + '</a>').join('') + '</div>', foot: false });
@@ -487,13 +550,25 @@
     $('#fLogin').onsubmit = async (e) => {
       e.preventDefault(); const b = $('#lbtn'); sibuk(b, true); $('#lmsg').textContent = '';
       try {
-        const r = await kirim('auth.login', { username: $('#lu').value.trim(), password: $('#lp').value });
+        const u = $('#lu').value.trim(), kbr = kunciHalaman('beranda', u.toLowerCase()).slice(0, 2);
+        const kb = [['boot', {}]].concat(kbr.length ? kbr : [['beranda', {}]]);   // login + boot + data beranda dalam 1 panggilan
+        const j = await kirim('auth.login', { username: u, password: $('#lp').value }, { lengkap: true, sesudah: kb }), r = j.data;
         Cache.hapusSemua(); Sesi.simpan(r.token, r.exp, r.me);
         if (r.wajibGanti) return gantiSandi(true);
+        const hs = j.sesudah || [];
+        if (hs[0] && hs[0].success) { store.set('sbb_' + r.me.username, hs[0].data); App._bootSegar = Date.now(); }
+        if (hs[0] && hs[0].success) App.boot = hs[0].data;
+        hs.slice(1).forEach((x, i) => {
+          let q = kb[i + 1]; if (!(x && x.success && q)) return;
+          // pertama kali di perangkat ini: beranda {} = filter bawaan KP/RO → simpan dengan kunci yang dipakai halaman
+          if (q[0] === 'beranda' && !Object.keys(q[1]).length && r.me.role !== 'BO' && App.boot && store.get('st_beranda', null) === null) q = App.pages.beranda.muat()[0];
+          Cache.put(Cache.k(q[0], q[1]), x.data, true);
+        });
         mulaiApp();
       } catch (er) { $('#lmsg').textContent = er.message; sibuk(b, false); }
     };
     setTimeout(() => { const u = $('#lu'); if (u) u.focus(); }, 50);
+    hangatkan();
   }
   function gantiSandiWajib() { if (!$('.modal [data-gs]')) gantiSandi(true); }
   function gantiSandi(wajib) {
@@ -527,7 +602,8 @@
     const host = $('#page'); host.innerHTML = '';
     const el = D.createElement('div'); el.className = 'pg'; host.appendChild(el); // wadah baru per halaman: pendengar event lama ikut terbuang
     const tok = (App._rt = Symbol());
-    try { await pg.render(el, r.args, () => App._rt === tok); }
+    App._rekam = { hal: r.name, detail: r.args.length > 0, t0: Date.now(), keys: [] };
+    try { await pg.render(el, r.args, () => App._rt === tok); if (App._rt === tok && App.setelahRender) { try { App.setelahRender(r.name, el); } catch (x) { } } }
     catch (e) { console.error(e); if (App._rt === tok) el.innerHTML = '<div class="card pad">' + kosong('Halaman gagal dimuat', esc(e.message), '<button class="btn" onclick="location.reload()">' + ic('refresh', 'sm') + 'Muat ulang</button>') + '</div>'; }
     D.title = (pg.judul || 'SiBroMo') + ' · SiBroMo 3.0';
     W.scrollTo(0, 0);
@@ -543,8 +619,10 @@
     renderShell();
     if (App.boot) { setBadge(App.boot.badge); route(); }
     else $('#page').innerHTML = skel(6);
+    if (cached && App._bootSegar && Date.now() - App._bootSegar < 30000) { App._bootSegar = 0; setelahBoot(cached, me); return; }   // boot baru saja ikut login
+    hangatkan();
     try {
-      const b = await kirim('boot', {});
+      const b = await kirim('boot', {}, { baca: true });
       const awal = !App.boot;
       App.boot = b; store.set('sbb_' + me.username, b);
       const s = store.get('sb_sesi', {}); s.me = b.me; store.set('sb_sesi', s);
@@ -552,12 +630,23 @@
       if (menuBerubah) renderShell();
       setBadge(b.badge);
       if (awal || menuBerubah) route();
-      popupLogin(b.pengingat);
-      heartbeat();
-      // pra-muat halaman yang sering dibuka (latar, hemat: sekali per sesi)
-      setTimeout(() => { if (me.role === 'BO') { get('jadwal.list', { dari: addD(today(), -7), sampai: addD(today(), 35), urut: 'lama', per: 200 }).catch(() => { }); get('pipeline.list', { status: 'Aktif', per: 50 }).catch(() => { }); } else { get('approval.list', {}).catch(() => { }); } }, 1500);
+      setelahBoot(b, me);
     } catch (e) { if (e.code !== 'AUTH') { toast(e.message, 'bad'); if (!App.boot) $('#page').innerHTML = '<div class="card pad">' + kosong('Tidak dapat memuat aplikasi', esc(e.message), '<button class="btn" onclick="location.reload()">Coba lagi</button>') + '</div>'; } }
   }
+  function setelahBoot(b, me) {
+    popupLogin(b.pengingat);
+    heartbeat();
+    // ambil lebih dulu data menu teratas peran ini saat perangkat senggang (1 batch), agar menu pertama kali dibuka langsung tampil
+    setTimeout(() => saatIdle(() => prefetch(menuPeran().map((m) => m[0]).filter((h) => h !== App.page && !/^(tv|laporan|impor|admin|pengaturan|tur)$/.test(h)).slice(0, 6))), 1200);
+  }
+  // ambil lebih dulu saat kursor/jari mendekati menu (100–300 ms sebelum klik)
+  const niat = {};
+  ['mouseover', 'touchstart', 'focusin'].forEach((ev) => D.addEventListener(ev, (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a || !App.boot) return;
+    const h = a.getAttribute('href').slice(2).split(/[?/]/)[0];
+    if (!App.pages[h] || h === App.page || Date.now() - (niat[h] || 0) < 30000) return;
+    niat[h] = Date.now(); prefetch([h]);
+  }, { passive: true }));
   function mulai() {
     temaAwal();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
@@ -575,7 +664,7 @@
 
   // ================= Ekspor ke global
   Object.assign(App, { ic, esc, $, $$, num, ribu, rp, rpPendek, M, Mn, pct, signPct, signM, kelas, BLN, BULAN, HARI, pd, ds, today, addD, tgl, tglS, waktu, ymNow, ymLabel, debounce, store,
-    get, swr, act, kirim, ApiError, Cache, Lib, toast, modal, konfirmasi, mintaTeks, sibuk, skel, kosong, pill, stPill, katPill, prod, unitNama, buatForm, tabel, pager, keB64, unduhBlob, bukaBerkas, pilihPdf,
+    get, swr, act, kirim, ApiError, Cache, Lib, prefetch, kunciHalaman, menuPeranList: () => menuPeran(), menuPeranIds: () => menuPeran().map((m) => m[0]), toast, modal, konfirmasi, mintaTeks, sibuk, skel, kosong, pill, stPill, katPill, prod, unitNama, buatForm, tabel, pager, keB64, unduhBlob, bukaBerkas, pilihPdf,
     logoHtml, logoSwap, setTema, setBadge, Sesi, route, mulai, inisial });
   D.addEventListener('DOMContentLoaded', () => setTimeout(mulai, 0));
 })();

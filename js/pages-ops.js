@@ -14,6 +14,7 @@
   const libur = () => { const m = {}; (A.boot.libur || []).forEach((x) => (m[x[0]] = x[1])); return m; };
   function errForm(f, e) { if (e.fields) f.errors(e.fields); toast(e.message, 'bad'); }
   const senin = (s) => { const d = pd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ds(d); };
+  const rentangJadwal = (st) => (st.view === 'daftar' ? { dari: st.mulai, sampai: addD(st.mulai, 6) } : (() => { const a = pd(st.bulan + '-01'); const s = senin(ds(a)); const b = new Date(a); b.setMonth(b.getMonth() + 1); b.setDate(0); return { dari: s, sampai: addD(senin(ds(b)), 6) }; })());
 
   // =========================================================== PETA (Leaflet + OSM, tanpa API key)
   /** Pemilih titik: klik/geser pin, cari alamat, lokasi saya. o.onPick(lat,lng,sumber) */
@@ -61,7 +62,7 @@
       const simpan = () => A.store.set('st_jadwal', st);
       $('#vw', el).onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; st.view = b.dataset.v; simpan(); A.route(); };
       A.ikatFilter(el, st, () => { simpan(); A.route(); });
-      const rentang = () => (st.view === 'daftar' ? { dari: st.mulai, sampai: addD(st.mulai, 6) } : (() => { const a = pd(st.bulan + '-01'); const s = senin(ds(a)); const b = new Date(a); b.setMonth(b.getMonth() + 1); b.setDate(0); return { dari: s, sampai: addD(senin(ds(b)), 6) }; })());
+      const rentang = () => rentangJadwal(st);
       const tulisNav = () => {
         const r = rentang();
         $('#nav', el).innerHTML = '<button class="icon-btn bordered" data-n="-1">' + ic('cl') + '</button><b style="min-width:190px;text-align:center">' + (st.view === 'daftar' ? (st.mulai === senin(today()) ? 'Minggu Ini: ' : '') + pd(r.dari).getDate() + '–' + tglS(r.sampai) + ' ' + r.sampai.slice(0, 4) : A.ymLabel(st.bulan)) + '</b><button class="icon-btn bordered" data-n="1">' + ic('cr') + '</button>';
@@ -173,7 +174,7 @@
     $('#simpan', el).onclick = async (e) => {
       if (!f.validate()) return toast('Periksa isian yang ditandai.', 'bad');
       A.sibuk(e.currentTarget, true);
-      try { const r = await act('jadwal.simpan', f.values()); toast(langsung() ? 'Kegiatan tercatat (tanpa approval).' : 'Jadwal disimpan & diajukan ke RO.', 'good'); location.hash = '#/jadwal'; } catch (er) { errForm(f, er); } finally { A.sibuk(e.currentTarget, false); }
+      try { const r = await act('jadwal.simpan', f.values(), { ke: 'jadwal' }); toast(langsung() ? 'Kegiatan tercatat (tanpa approval).' : 'Jadwal disimpan & diajukan ke RO.', 'good'); location.hash = '#/jadwal'; } catch (er) { errForm(f, er); } finally { A.sibuk(e.currentTarget, false); }
     };
   }
 
@@ -279,7 +280,7 @@
       if (!ok) return;
       A.sibuk(e.currentTarget, true);
       try {
-        const r = await act('realisasi.simpan', Object.assign(f.values(), { ID_Jadwal: j.ID_Jadwal, fotos: ids, Latitude: gps.lat, Longitude: gps.lng, Sumber_GPS: gps.sumber, PDF_Pendukung: pdfP, rekon: frk ? Object.assign(frk.values(), { PDF_BA: pdfBA }) : null }));
+        const r = await act('realisasi.simpan', Object.assign(f.values(), { ID_Jadwal: j.ID_Jadwal, fotos: ids, Latitude: gps.lat, Longitude: gps.lng, Sumber_GPS: gps.sumber, PDF_Pendukung: pdfP, rekon: frk ? Object.assign(frk.values(), { PDF_BA: pdfBA }) : null }), { ke: 'realisasi' });
         toast('Realisasi tersimpan. Jadwal Completed.' + (r.flagJarak ? ' ⚠ Jarak ' + r.jarak + ' m melebihi ambang.' : ''), r.flagJarak ? '' : 'good', 5000);
         location.hash = '#/realisasi';
       } catch (er) { if (er.fields) { f.errors(er.fields); if (frk) { const m = {}; Object.keys(er.fields).forEach((k) => { if (k.indexOf('rekon.') === 0) m[k.slice(6)] = er.fields[k]; }); frk.errors(m); } } toast(er.message, 'bad'); } finally { A.sibuk(e.currentTarget, false); }
@@ -506,4 +507,11 @@
       try { await act('pagu.simpan', { tahun, rows }); toast(rows.length + ' pagu tersimpan.', 'good'); m.close(); done(); } catch (er) { toast(er.message, 'bad'); A.sibuk(e.currentTarget, false); }
     };
   }
+
+  // ---- Data awal tiap halaman (kunci sama persis dengan yang diminta render) → prefetch menu & baca-sesudah-simpan
+  A.pages.jadwal.muat = () => { const st = A.store.get('st_jadwal', { view: 'daftar', status: '', mulai: senin(today()), ro: '', bo: '', bulan: today().slice(0, 7) }), r = rentangJadwal(st); return [['jadwal.list', { dari: r.dari, sampai: r.sampai, ro: st.ro, bo: st.bo, urut: 'lama', per: 500 }]]; };
+  A.pages.realisasi.muat = () => [['jadwal.list', Object.assign({ realisasi: 1, dari: addD(today(), -60), sampai: today(), urut: 'lama', per: 200 }, isBO() ? {} : { milik: 1 })]];
+  A.pages.recoveries.muat = () => [['recov.get', { tanggal: today() }]];
+  A.pages.pipeline.muat = () => { const st = A.store.get('st_pipe', { status: 'Aktif', prioritas: '', ro: '', bo: '', produk: '', q: '', hal: 1 }); return [['pipeline.list', { status: st.status === 'overdue' ? '' : st.status, overdue: st.status === 'overdue' ? 1 : '', prioritas: st.prioritas, ro: st.ro, bo: st.bo, produk: st.produk, q: st.q, hal: st.hal, per: 50 }]]; };
+  A.pages.anggaran.muat = () => [['anggaran.list', { tahun: +today().slice(0, 4), ro: '', bo: '', status: '' }]];
 })();

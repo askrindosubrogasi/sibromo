@@ -308,4 +308,9 @@
       doc.save('Prognosa_' + d.horizon + '_' + today() + '.pdf');
     } catch (e) { toast(e.message, 'bad'); } finally { A.sibuk(btn, false); }
   }
+
+  // ---- Data awal tiap halaman (kunci sama persis dengan yang diminta render) → prefetch menu & baca-sesudah-simpan
+  A.pages.beranda.muat = () => { if (A.boot.me.role === 'BO') return [['beranda', {}]]; const st = A.store.get('st_beranda', { mode: 'bulan', periode: '', ro: '', bo: '', produk: '' }); return [['beranda', { mode: st.mode, periode: st.periode, ro: st.ro, bo: st.bo, produk: st.produk }]]; };
+  A.pages.kinerja.muat = () => { const st = A.store.get('st_kinerja', { ym: A.ymNow(), ro: '', bo: '', kategori: 'GAB' }); return [['kinerja.dashboard', { ym: st.ym, ro: st.ro, bo: st.bo, kategori: st.kategori }]]; };
+  A.pages.persetujuan.muat = () => [['approval.list', {}]];
 })();

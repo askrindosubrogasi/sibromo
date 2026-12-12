@@ -182,6 +182,7 @@ textarea.inp { height: auto; min-height: 84px; padding: 10px 12px; resize: verti
 .tbl td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; } .tbl tr:last-child td { border-bottom: 0; }
 .tbl th.n, .tbl td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl tbody tr { transition: background .1s; } .tbl tbody tr.click { cursor: pointer; } .tbl tbody tr.click:hover { background: var(--surface-2); }
+.pg.memuat-ulang { opacity: .6; transition: opacity .15s; }
 .tbl tr.sub td { background: var(--surface-2); font-weight: 700; } .tbl tr.grp td { background: transparent; color: var(--text-2); font-size: 13px; letter-spacing: .04em; padding-top: 14px; padding-bottom: 6px; border-bottom: 2px solid var(--border-2); } .tbl tr.grp.kur td { color: var(--kur); } .tbl tr.grp.non td { color: var(--non); } .tbl .ind { padding-left: 14px; display: inline-block; } .tbl tr.tot td { background: var(--navy); color: #fff; font-weight: 700; }
 .tbl .t-main { font-weight: 600; } .tbl .t-sub { font-size: 12px; color: var(--text-2); }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
@@ -337,3 +338,54 @@ textarea.inp { height: auto; min-height: 84px; padding: 10px 12px; resize: verti
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { .sidebar, .header, .bnav, .savebar { display: none !important; } .main { margin: 0 !important; } }
+
+/* ================= Tur Panduan (js/tur.js) */
+.tur-akar { position: fixed; inset: 0; z-index: 120; }
+.tur-lapis { position: absolute; inset: 0; background: transparent; }
+.tur-lapis.gelap { background: rgba(8, 15, 30, .62); }
+.tur-sorot { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(8, 15, 30, .62), 0 0 0 3px var(--orange); transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease; pointer-events: none; }
+.tur-kartu { position: fixed; background: var(--surface); color: var(--text); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 14px 16px 12px; display: grid; gap: 8px; transition: left .22s ease, top .22s ease; outline: none; border: 1px solid var(--border); }
+.tur-kartu.memuat { opacity: .75; }
+.tur-kartu h3 { margin: 0; font-family: var(--f-h); font-size: 17px; }
+.tur-isi { font-size: 14px; line-height: 1.55; color: var(--text-2); white-space: pre-line; }
+.tur-prog { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; font-size: 12px; color: var(--text-3); }
+.tur-prog i { display: block; height: 4px; border-radius: 4px; background: var(--orange); justify-self: start; transition: width .2s; }
+.tur-aksi { display: flex; align-items: center; gap: 8px; margin-top: 4px; } .tur-sp { flex: 1; }
+.tur-hero { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+.tur-hero h3, .tur-tanya h3 { margin: 0 0 4px; font-family: var(--f-h); display: flex; align-items: center; gap: 6px; }
+.tur-hero-ik { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--orange-bg); color: var(--orange); flex: none; }
+.tur-hero-ik .i { width: 26px; height: 26px; }
+.tur-chat { max-height: 320px; overflow: auto; display: grid; gap: 8px; padding: 4px 2px 8px; }
+.tur-msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 14px; line-height: 1.5; background: var(--surface-2); border: 1px solid var(--border); justify-self: start; overflow-wrap: anywhere; }
+.tur-msg.q { justify-self: end; background: var(--navy); color: #fff; border-color: var(--navy); }
+.tur-msg small { display: block; margin-top: 6px; font-size: 11.5px; color: var(--text-3); }
+.tur-msg-tp { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tur-ketik { display: flex; gap: 4px; } .tur-ketik i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); animation: turKetik 1s infinite; } .tur-ketik i:nth-child(2) { animation-delay: .15s; } .tur-ketik i:nth-child(3) { animation-delay: .3s; }
+@keyframes turKetik { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.tur-saran { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.chip-btn { border: 1px solid var(--border-2); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; }
+.chip-btn:hover { border-color: var(--orange); color: var(--text); }
+.tur-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .tur-form textarea { resize: vertical; min-height: 44px; }
+.tur-list { display: grid; }
+.tur-topik { border-top: 1px solid var(--border); } .tur-topik[hidden] { display: none; }
+.tur-topik summary { list-style: none; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; cursor: pointer; }
+.tur-topik summary::-webkit-details-marker { display: none; }
+.tur-topik[open] summary > .i { transform: rotate(90deg); }
+.tur-ik { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--navy-bg); color: var(--navy); }
+:root[data-theme="dark"] .tur-ik { color: var(--text); }
+.tur-tj small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; }
+.tur-badan { padding: 0 16px 16px 62px; font-size: 14px; line-height: 1.55; }
+.tur-badan ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.tur-tips { display: flex; gap: 8px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--info-bg); color: var(--info); font-size: 13px; }
+.tur-tawar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--orange); box-shadow: var(--shadow); }
+@media (max-width: 767px) { .tur-badan { padding-left: 16px; } .tur-hero { grid-template-columns: 1fr; } }
+
+/* ================= Penyedia AI (js/ai-setup.js): pakai token warna SiBroMo, aman di tema gelap */
+#panelAi { --card: var(--surface); --subtle: var(--surface-2); --ink: var(--text); --ink-2: var(--text-3); --line: var(--border); --yellow: var(--orange); --yellow-soft: var(--orange-bg);
+  --ok: var(--good); --ok-ink: var(--good); --ok-soft: var(--good-bg); --bad-ink: var(--bad); --bad-soft: var(--bad-bg); --warn-ink: var(--warn); --warn-soft: var(--warn-bg);
+  --blue-ink: var(--info); --blue-soft: var(--info-bg); --r-card: 12px; --sh1: var(--shadow); --track: var(--border-2); }
+#panelAi .ais-btn, #panelAi .ais-select, #panelAi .ais-input, .ais-lapis .ais-btn, .ais-lapis .ais-select, .ais-lapis .ais-input { background-color: var(--surface); color: var(--text); border-color: var(--border-2); }
+#panelAi .ais-btn.gelap, .ais-lapis .ais-btn.gelap, #panelAi .ais-chip.gelap { background: var(--navy); border-color: var(--navy); color: #fff; }
+:root[data-theme="dark"] #panelAi .ais-btn.gelap, :root[data-theme="dark"] .ais-lapis .ais-btn.gelap, :root[data-theme="dark"] #panelAi .ais-chip.gelap { background: var(--orange); border-color: var(--orange); }
+#panelAi .ais-btn.bahaya, .ais-lapis .ais-btn.bahaya { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-bg); }
+.ais-lapis { --card: var(--surface); --ink: var(--text); --ink-2: var(--text-3); --line: var(--border); z-index: 130; }
