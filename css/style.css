@@ -35,10 +35,99 @@ svg.i { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none;
 svg.i.sm { width: 16px; height: 16px; } svg.i.lg { width: 24px; height: 24px; }
 
 /* ---------- Login */
-.login { min-height: 100%; display: grid; place-items: center; padding: 24px; background: radial-gradient(1200px 600px at 10% -10%, rgba(239, 127, 38, .12), transparent 60%), radial-gradient(900px 500px at 110% 110%, rgba(13, 44, 81, .18), transparent 60%), var(--bg); }
-.login-card { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; box-shadow: var(--shadow-lg); }
-.login-logos { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-.login h1 { font-size: 24px; } .login p { margin: 6px 0 18px; color: var(--text-2); }
+/* ================= Halaman masuk: panel merek (kiri) + formulir (kanan); di HP panel merek menjadi pita atas */
+.masuk { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr); background: var(--surface); }
+.masuk-brand { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 40px; padding: 48px clamp(32px, 5vw, 80px) 28px; color: #fff; isolation: isolate;
+  background: linear-gradient(165deg, #10345F 0%, #0D2C51 42%, #071B36 100%); }
+.masuk-brand::before { content: ""; position: absolute; z-index: -1; width: 1100px; height: 1100px; right: -520px; top: -560px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 69px, rgba(255, 255, 255, .055) 69px 70px); -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); }
+.masuk-brand::after { content: ""; position: absolute; z-index: -1; width: 720px; height: 520px; left: -260px; bottom: -300px; background: radial-gradient(closest-side, rgba(239, 127, 38, .12), transparent); }
+:root[data-theme="dark"] .masuk-brand { background: linear-gradient(165deg, #0C2747 0%, #0A2140 42%, #050F20 100%); }
+.masuk-ask { height: 46px; width: auto; align-self: flex-start; }
+.masuk-ask-teks { font: 700 24px/1 var(--f-h); letter-spacing: .04em; }
+.masuk-isi { margin: auto 0; max-width: 640px; }
+.masuk-isi h1 { font: 700 clamp(32px, 3.5vw, 52px)/1.06 var(--f-h); letter-spacing: -.025em; margin: 0; max-width: 20ch; }
+.masuk-isi > p { margin: 20px 0 0; font-size: 17px; line-height: 1.6; color: rgba(255, 255, 255, .78); max-width: 52ch; }
+.masuk-rute { list-style: none; margin: 40px 0 0; padding: 0; position: relative; display: grid; gap: 26px; }
+.masuk-rute::before { content: ""; position: absolute; left: 21px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px; background: linear-gradient(rgba(239, 127, 38, .35), #EF7F26); transform-origin: top; animation: masukGaris .9s .15s cubic-bezier(.2, .7, .2, 1) both; }
+.masuk-rute li { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 16px; align-items: start; animation: masukTitik .45s cubic-bezier(.2, .7, .2, 1) both; }
+.masuk-rute li:nth-child(1) { animation-delay: .1s; } .masuk-rute li:nth-child(2) { animation-delay: .45s; } .masuk-rute li:nth-child(3) { animation-delay: .8s; }
+.masuk-titik { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #0E2E55; border: 2px solid rgba(239, 127, 38, .75); color: #fff; }
+.masuk-titik .i { width: 20px; height: 20px; }
+.masuk-rute li:last-child .masuk-titik { background: #EF7F26; border-color: #EF7F26; color: #0D2C51; box-shadow: 0 0 0 6px rgba(239, 127, 38, .16); }
+.masuk-rute b { display: block; font-size: 16.5px; font-weight: 600; line-height: 1.3; padding-top: 2px; }
+.masuk-rute li span:not(.masuk-titik) { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.5; color: rgba(255, 255, 255, .7); max-width: 48ch; }
+.masuk-hak { font-size: 12.5px; color: rgba(255, 255, 255, .55); }
+@keyframes masukGaris { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes masukTitik { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.masuk-panel { display: grid; place-items: center; padding: 48px 32px; background: var(--surface); }
+.masuk-form { width: min(420px, 100%); }
+.login-logos { margin-bottom: 36px; }
+.masuk-form h2 { font: 700 30px/1.15 var(--f-h); letter-spacing: -.02em; margin: 0; }
+.masuk-sub { margin: 8px 0 28px; color: var(--text-2); font-size: 15px; line-height: 1.5; }
+.masuk-info { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; margin-bottom: 18px; }
+.masuk-info .i { flex: none; margin-top: 1px; } .masuk-info.warn { background: var(--warn-bg); color: var(--warn); } .masuk-info.bad { background: var(--bad-bg); color: var(--bad); }
+.masuk-fld { margin-bottom: 18px; }
+.masuk-fld > label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.masuk-inp { position: relative; }
+.masuk-inp > .i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; color: var(--text-3); pointer-events: none; transition: color .15s; }
+.masuk-inp input { width: 100%; height: 54px; padding: 0 52px 0 46px; border: 1.5px solid var(--border-2); border-radius: 14px; background: var(--surface); color: var(--text); font: 500 16px var(--f); transition: border-color .15s, box-shadow .15s; }
+.masuk-inp input::placeholder { color: var(--text-3); font-weight: 400; }
+.masuk-inp input:hover { border-color: var(--text-3); }
+.masuk-inp input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 4px rgba(13, 44, 81, .12); }
+.masuk-inp:focus-within > .i { color: var(--navy); }
+:root[data-theme="dark"] .masuk-inp input { background: var(--surface-2); }
+:root[data-theme="dark"] .masuk-inp input:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(244, 126, 58, .18); }
+:root[data-theme="dark"] .masuk-inp:focus-within > .i { color: var(--orange); }
+.masuk-mata { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
+.masuk-mata:hover { background: var(--surface-2); color: var(--text); }
+.masuk-mata .i { width: 19px; height: 19px; }
+.masuk-caps { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--warn); }
+.masuk-caps[hidden] { display: none; }
+.masuk-galat { margin: -4px 0 16px; padding: 11px 14px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); font-size: 14px; line-height: 1.45; }
+.masuk-galat:empty { display: none; }
+.masuk-btn { width: 100%; height: 56px; margin-top: 6px; border: 0; border-radius: 14px; background: var(--navy); color: #fff; font: 600 16.5px var(--f); display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: background .15s, transform .1s; }
+.masuk-btn:hover { background: #143C6D; } .masuk-btn:active { transform: translateY(1px); }
+.masuk-btn .i { width: 19px; height: 19px; }
+.masuk-btn.loading { opacity: .85; pointer-events: none; } .masuk-btn.loading .i { display: none; }
+.masuk-btn.loading::before { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+:root[data-theme="dark"] .masuk-btn { background: var(--orange); color: #0D2C51; } :root[data-theme="dark"] .masuk-btn:hover { background: var(--orange-h); }
+.masuk-btn:focus-visible, .masuk-mata:focus-visible, .masuk-lupa:focus-visible, .masuk-tema:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.masuk-lupa { display: block; margin: 16px auto 0; padding: 6px 8px; border: 0; background: none; color: var(--text-2); font: 500 14px var(--f); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-2); cursor: pointer; border-radius: 6px; }
+.masuk-lupa:hover { color: var(--text); text-decoration-color: currentColor; }
+.masuk-lupa-isi { margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.masuk-lupa-isi[hidden] { display: none; }
+.masuk-kaki { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-3); }
+.masuk-tema { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 8px; margin-left: -8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 600 14px var(--f); cursor: pointer; }
+.masuk-tema:hover { background: var(--surface-2); }
+.masuk-hak2 { display: none; }
+@media (min-width: 900px) and (max-height: 860px) {
+  .masuk-brand { gap: 24px; padding-top: 32px; padding-bottom: 22px; }
+  .masuk-ask { height: 40px; }
+  .masuk-isi h1 { font-size: clamp(28px, 3vw, 42px); }
+  .masuk-isi > p { margin-top: 14px; font-size: 16px; }
+  .masuk-rute { margin-top: 26px; gap: 16px; }
+  .masuk-rute li span:not(.masuk-titik) { font-size: 14px; }
+  .masuk-panel { padding-top: 32px; padding-bottom: 32px; }
+  .login-logos { margin-bottom: 24px; }
+  .masuk-sub { margin-bottom: 22px; }
+}
+@media (max-width: 899px) {
+  .masuk { grid-template-columns: minmax(0, 1fr); background: #0D2C51; }
+  :root[data-theme="dark"] .masuk { background: #0A2140; }
+  .masuk-brand { gap: 22px; padding: 22px 22px 46px; }
+  .masuk-brand::before { width: 640px; height: 640px; right: -340px; top: -330px; }
+  .masuk-ask { height: 34px; }
+  .masuk-isi h1 { font-size: clamp(24px, 6.6vw, 32px); max-width: 20ch; }
+  .masuk-isi > p, .masuk-rute, .masuk-hak { display: none; }
+  .masuk-panel { position: relative; margin-top: -24px; border-radius: 24px 24px 0 0; padding: 30px 22px 24px; place-items: start center; }
+  .login-logos { margin-bottom: 24px; }
+  .masuk-form h2 { font-size: 26px; }
+  .masuk-sub { margin-bottom: 22px; }
+  .masuk-hak2 { display: block; margin-top: 18px; text-align: center; font-size: 12px; color: var(--text-3); }
+}
+@media (prefers-reduced-motion: reduce) { .masuk-rute::before, .masuk-rute li { animation: none; } }
 .logo-img { height: 34px; width: auto; display: block; }
 /* Logo: penuh di sidebar lebar, simbol saja di sidebar ringkas; logo header hanya di HP */
 .lg { display: inline-flex; align-items: center; } .sb-top .lg-mark, .hdr-logo { display: none; }

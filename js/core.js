@@ -4,7 +4,7 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.1.0';
+  const VERSI = '3.1.1';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
   const BACKEND_MIN = '3.1.0';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
@@ -12,6 +12,7 @@
 
   // ================= Ikon (SVG garis 24px)
   const IC = {
+    masuk: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', eyeoff: 'M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.5 0-10-7-10-7a18.4 18.4 0 0 1 5.1-5.9M9.9 4.2A9.6 9.6 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20',
     compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z',
     calp: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.5h5', calx: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4', board: 'M4 4h16v16H4zM9.5 4v11M14.5 4v7',
     alarm: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M3 5.5 6 3M21 5.5 18 3', hourglass: 'M6 2h12M6 22h12M7 2v3l5 6 5-6V2M7 22v-3l5-6 5 6v3', undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
@@ -540,20 +541,54 @@
   // ================= Login & ganti sandi
   function tampilLogin(pesan) {
     App.boot = null; clearTimeout(hbT);
-    $('#root').innerHTML = '<div class="login"><form class="login-card" id="fLogin" autocomplete="on"><div class="login-logos">' + logoHtml('sibromo', 46) + logoHtml('askrindo', 36) + '</div>' +
-      '<h1>Masuk SiBroMo 3.0</h1><p>Sistem Subrogasi Mobile · Divisi Subrogasi PT Askrindo</p>' + (pesan ? '<div class="pill warn" style="margin-bottom:12px;height:auto;padding:8px 12px;white-space:normal">' + esc(pesan) + '</div>' : '') +
-      (!urlOk() ? '<div class="pill bad" style="margin-bottom:12px;height:auto;padding:8px 12px;white-space:normal">Konfigurasi belum lengkap: isi GAS_URL di js/config.js.</div>' : '') +
-      '<div class="stack"><div class="fld"><label for="lu">Nama pengguna</label><input class="inp" id="lu" name="username" autocomplete="username" autocapitalize="none" required></div>' +
-      '<div class="fld"><label for="lp">Kata sandi</label><input class="inp" id="lp" name="password" type="password" autocomplete="current-password" required></div><div class="msg bad small" id="lmsg"></div>' +
-      '<button class="btn pri lg block" id="lbtn">Masuk</button></div><div class="row between mt small muted"><span>Lupa sandi? Hubungi Divisi Subrogasi.</span><button type="button" class="btn ghost sm" data-act="tema">' + ic('moon', 'sm') + '</button></div></form></div>';
+    const RUTE = [['cal', 'Jadwal & approval berjenjang', 'BO mengajukan, RO menyetujui, KP memantau & menjadi approver pengganti.'],
+      ['camera', 'Bukti foto tervalidasi EXIF', 'Tanggal foto wajib sama dengan tanggal kunjungan aktual.'],
+      ['chart', 'Dashboard produktivitas', 'Target vs pipeline vs realisasi per RO, BO, dan PIC.']];
+    const hak = '© ' + new Date().getFullYear() + ' PT Asuransi Kredit Indonesia (Askrindo), Divisi Subrogasi';
+    const info = (k, t) => '<div class="masuk-info ' + k + '">' + ic('alert', 'sm') + '<span>' + esc(t) + '</span></div>';
+    const unLama = store.get('sb_lu', '');
+    $('#root').innerHTML = '<div class="masuk">' +
+      '<section class="masuk-brand" aria-label="Tentang SiBroMo"><img class="masuk-ask" src="' + LOGO.askrindo[1] + '" alt="Askrindo Insurance" onerror="this.outerHTML=\'<b class=masuk-ask-teks>ASKRINDO</b>\'">' +
+      '<div class="masuk-isi"><h1>Kelola kunjungan, pipeline&nbsp;&amp; recoveries subrogasi dalam satu alur.</h1>' +
+      '<p>Rencana kunjungan yang jelas, setiap kunjungan bertarget recoveries, dan pipeline macet terdeteksi lebih awal, dari lapangan hingga Kantor Pusat.</p>' +
+      '<ol class="masuk-rute">' + RUTE.map((r) => '<li><span class="masuk-titik">' + ic(r[0]) + '</span><div><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></div></li>').join('') + '</ol></div>' +
+      '<small class="masuk-hak">' + hak + '</small></section>' +
+      '<section class="masuk-panel"><form id="fLogin" class="masuk-form" autocomplete="on" novalidate>' +
+      '<div class="login-logos">' + logoHtml('sibromo', 56) + '</div>' +
+      '<h2>Masuk ke SiBroMo</h2><p class="masuk-sub">Gunakan akun yang diberikan Divisi Subrogasi Kantor Pusat.</p>' +
+      (pesan ? info('warn', pesan) : '') + (!urlOk() ? info('bad', 'Konfigurasi belum lengkap: isi GAS_URL di js/config.js.') : '') +
+      '<div class="masuk-fld"><label for="lu">Username</label><div class="masuk-inp">' + ic('user') + '<input id="lu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="mis. bo.ro0101" value="' + esc(unLama) + '" required></div></div>' +
+      '<div class="masuk-fld"><label for="lp">Password</label><div class="masuk-inp">' + ic('lock') + '<input id="lp" name="password" type="password" autocomplete="current-password" placeholder="Password Anda" required>' +
+      '<button type="button" class="masuk-mata" id="lmata" aria-label="Tampilkan password" aria-pressed="false">' + ic('eye') + '</button></div>' +
+      '<div class="masuk-caps" id="lcaps" hidden>' + ic('alert', 'sm') + 'Caps Lock aktif</div></div>' +
+      '<div class="masuk-galat" id="lmsg" role="alert"></div>' +
+      '<button class="masuk-btn" id="lbtn">' + ic('masuk') + '<span>Masuk</span></button>' +
+      '<button type="button" class="masuk-lupa" id="llupaB" aria-expanded="false" aria-controls="llupa">Lupa password?</button>' +
+      '<p class="masuk-lupa-isi" id="llupa" hidden>Hubungi Divisi Subrogasi Kantor Pusat untuk dibuatkan password sementara. Password lama tidak bisa dilihat kembali, jadi Anda akan diminta membuat password baru saat masuk.</p>' +
+      '<div class="masuk-kaki"><button type="button" class="masuk-tema" id="ltema"></button><span>Versi ' + VERSI + '</span></div>' +
+      '<small class="masuk-hak2">' + hak + '</small></form></section></div>';
+    const temaLbl = () => { const g = D.documentElement.dataset.theme === 'dark'; $('#ltema').innerHTML = ic(g ? 'sun' : 'moon', 'sm') + (g ? 'Mode terang' : 'Mode gelap'); };
+    temaLbl();
+    $('#ltema').onclick = () => { setTema(D.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); temaLbl(); };
+    $('#lmata').onclick = (e) => {
+      const i = $('#lp'), b = e.currentTarget, lihat = i.type === 'password';
+      i.type = lihat ? 'text' : 'password'; b.innerHTML = ic(lihat ? 'eyeoff' : 'eye'); b.setAttribute('aria-pressed', String(lihat));
+      b.setAttribute('aria-label', lihat ? 'Sembunyikan password' : 'Tampilkan password'); i.focus();
+    };
+    const caps = (e) => { if (e.getModifierState) $('#lcaps').hidden = !e.getModifierState('CapsLock'); };
+    $('#lp').addEventListener('keydown', caps); $('#lp').addEventListener('keyup', caps); $('#lp').addEventListener('blur', () => { $('#lcaps').hidden = true; });
+    $('#llupaB').onclick = (e) => { const p = $('#llupa'), buka = p.hidden; p.hidden = !buka; e.currentTarget.setAttribute('aria-expanded', String(buka)); };
     $$('[data-logo]').forEach(logoSwap);
     $('#fLogin').onsubmit = async (e) => {
-      e.preventDefault(); const b = $('#lbtn'); sibuk(b, true); $('#lmsg').textContent = '';
+      e.preventDefault(); const b = $('#lbtn'); $('#lmsg').textContent = '';
+      if (!$('#lu').value.trim()) { $('#lmsg').textContent = 'Isi username Anda.'; $('#lu').focus(); return; }
+      if (!$('#lp').value) { $('#lmsg').textContent = 'Isi password Anda.'; $('#lp').focus(); return; }
+      sibuk(b, true);
       try {
         const u = $('#lu').value.trim(), kbr = kunciHalaman('beranda', u.toLowerCase()).slice(0, 2);
         const kb = [['boot', {}]].concat(kbr.length ? kbr : [['beranda', {}]]);   // login + boot + data beranda dalam 1 panggilan
         const j = await kirim('auth.login', { username: u, password: $('#lp').value }, { lengkap: true, sesudah: kb }), r = j.data;
-        Cache.hapusSemua(); Sesi.simpan(r.token, r.exp, r.me);
+        Cache.hapusSemua(); Sesi.simpan(r.token, r.exp, r.me); store.set('sb_lu', r.me.username);
         if (r.wajibGanti) return gantiSandi(true);
         const hs = j.sesudah || [];
         if (hs[0] && hs[0].success) { store.set('sbb_' + r.me.username, hs[0].data); App._bootSegar = Date.now(); }
@@ -565,9 +600,9 @@
           Cache.put(Cache.k(q[0], q[1]), x.data, true);
         });
         mulaiApp();
-      } catch (er) { $('#lmsg').textContent = er.message; sibuk(b, false); }
+      } catch (er) { $('#lmsg').textContent = String(er.message || '').replace(/Nama pengguna/g, 'Username').replace(/nama pengguna/g, 'username').replace(/Kata sandi/g, 'Password').replace(/kata sandi/g, 'password'); sibuk(b, false); }
     };
-    setTimeout(() => { const u = $('#lu'); if (u) u.focus(); }, 50);
+    setTimeout(() => { const f = unLama ? $('#lp') : $('#lu'); if (f) f.focus(); }, 50);
     hangatkan();
   }
   function gantiSandiWajib() { if (!$('.modal [data-gs]')) gantiSandi(true); }
