@@ -4,14 +4,15 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.1.1';
+  const VERSI = '3.2.0';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.1.0';
+  const BACKEND_MIN = '3.2.0';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
   // ================= Ikon (SVG garis 24px)
   const IC = {
+    rekon: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 14l2 2 4-4', lifebuoy: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.9 4.9l4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3', reply: 'M9 17l-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2',
     masuk: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', eyeoff: 'M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.5 0-10-7-10-7a18.4 18.4 0 0 1 5.1-5.9M9.9 4.2A9.6 9.6 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20',
     compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z',
     calp: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.5h5', calx: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4', board: 'M4 4h16v16H4zM9.5 4v11M14.5 4v7',
@@ -45,6 +46,14 @@
   const num = (v) => { if (v === '' || v === null || v === undefined) return 0; const n = typeof v === 'number' ? v : Number(String(v).replace(/[^\d,.\-]/g, '').replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
   const ribu = (n) => Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const rp = (n) => (num(n) < 0 ? '-Rp ' : 'Rp ') + ribu(Math.abs(num(n)));
+  /** 125000000 → "Seratus dua puluh lima juta rupiah" */
+  function terbilang(n) {
+    const S = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+    const t = (x) => (x < 12 ? S[x] : x < 20 ? t(x - 10) + ' belas' : x < 100 ? t(Math.floor(x / 10)) + ' puluh ' + t(x % 10) : x < 200 ? 'seratus ' + t(x - 100) : x < 1000 ? t(Math.floor(x / 100)) + ' ratus ' + t(x % 100)
+      : x < 2000 ? 'seribu ' + t(x - 1000) : x < 1e6 ? t(Math.floor(x / 1000)) + ' ribu ' + t(x % 1000) : x < 1e9 ? t(Math.floor(x / 1e6)) + ' juta ' + t(x % 1e6) : x < 1e12 ? t(Math.floor(x / 1e9)) + ' miliar ' + t(x % 1e9) : t(Math.floor(x / 1e12)) + ' triliun ' + t(x % 1e12));
+    const x = Math.floor(Math.abs(num(n))), r = x === 0 ? 'nol' : t(x).replace(/\s+/g, ' ').trim();
+    return (num(n) < 0 ? 'Minus ' + r : r.charAt(0).toUpperCase() + r.slice(1)) + ' rupiah';
+  }
   const M = (n, d) => (n === null || n === undefined || n === '' ? '–' : (num(n) / 1e9).toFixed(d === undefined ? 1 : d).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' M');
   // Rupiah ringkas: < 1 M ditampilkan dalam juta (jt), ≥ 1 M dalam milyar (M)
   const rpPendek = (n) => { const v = num(n), a = Math.abs(v); if (!v) return 'Rp 0'; return (v < 0 ? '-' : '') + (a >= 1e9 ? (a / 1e9).toFixed(2).replace('.', ',') + ' M' : a >= 1e6 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : 1).replace('.', ',') + ' jt' : 'Rp ' + ribu(a)); };
@@ -289,6 +298,7 @@
         if (f.type === 'select') inp = '<select class="inp" id="' + id + '" data-k="' + f.k + '"' + (f.readonly ? ' disabled' : '') + '><option value="">' + esc(f.ph || 'Pilih…') + '</option>' + (typeof f.opts === 'function' ? f.opts(v) : f.opts || []).map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
         else if (f.type === 'textarea') inp = '<textarea class="inp" id="' + id + '" data-k="' + f.k + '" rows="' + (f.rows || 3) + '" placeholder="' + esc(f.ph || '') + '"' + (f.readonly ? ' readonly' : '') + '>' + esc(val) + '</textarea>';
         else if (f.type === 'opts') inp = '<div class="opts" data-opts="' + f.k + '">' + (typeof f.opts === 'function' ? f.opts(v) : f.opts).map((o) => '<button type="button" data-v="' + esc(o[0]) + '" class="' + (String(o[0]) === String(val) ? 'on' : '') + '">' + esc(o[1]) + '</button>').join('') + '</div>';
+        else if (f.type === 'multi') { const pil = String(val).split(/\s*,\s*/).filter(String); inp = '<div class="opts multi" data-multi="' + f.k + '" role="group" aria-label="' + esc(f.label) + '">' + (typeof f.opts === 'function' ? f.opts(v) : f.opts).map((o) => '<button type="button" role="checkbox" aria-checked="' + (pil.indexOf(String(o[0])) > -1) + '" data-v="' + esc(o[0]) + '" class="' + (pil.indexOf(String(o[0])) > -1 ? 'on' : '') + '">' + ic('check', 'sm') + esc(o[1]) + '</button>').join('') + '</div>'; }
         else if (f.type === 'money') inp = '<input class="inp num" inputmode="numeric" id="' + id + '" data-k="' + f.k + '" data-money value="' + (val === '' ? '' : (num(val) < 0 ? '-' : '') + ribu(Math.abs(num(val)))) + '" placeholder="' + esc(f.ph || 'Rp 0') + '"' + (f.readonly ? ' readonly' : '') + '>';
         else if (f.type === 'custom') inp = '<div data-custom="' + f.k + '"></div>';
         else if (f.type === 'check') return '<div class="fld ' + (f.full ? 'full' : '') + '" data-f="' + f.k + '"><label class="chk"><input type="checkbox" data-k="' + f.k + '"' + (val ? ' checked' : '') + '> ' + esc(f.label) + '</label><div class="msg"></div></div>';
@@ -297,6 +307,7 @@
       }).join('');
       fields.forEach((f) => { if (f.type === 'custom' && (!f.when || f.when(v))) { const box = $('[data-custom="' + f.k + '"]', el); if (box && f.render) f.render(box, v, api); } });
     };
+    const segarkanWajib = () => fields.forEach((f) => { if (typeof f.req !== 'function') return; const lb = $('[data-f="' + f.k + '"] > label', el); if (!lb) return; const r = !!f.req(v), ada = $('.req', lb); if (r && !ada) lb.insertAdjacentHTML('beforeend', ' <span class="req">*</span>'); else if (!r && ada) ada.remove(); });
     const api = {
       el, v,
       get(k) { return v[k]; },
@@ -320,7 +331,15 @@
       if (fields.some((x) => x.when) && (e.type === 'change' || i.tagName === 'SELECT' || i.type === 'checkbox')) render();
     });
     el.addEventListener('change', (e) => { const i = e.target.closest('select[data-k],input[type=checkbox][data-k],input[type=date][data-k]'); if (!i) return; v[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.value; const f = fields.filter((x) => x.k === i.dataset.k)[0]; if (f && f.onChange) f.onChange(v[i.dataset.k], v, api); if (fields.some((x) => x.when)) render(); });
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-opts] button'); if (!b) return; const k = b.parentNode.dataset.opts; v[k] = b.dataset.v; $$('button', b.parentNode).forEach((x) => x.classList.toggle('on', x === b)); const f = fields.filter((x) => x.k === k)[0]; if (f && f.onChange) f.onChange(v[k], v, api); if (fields.some((x) => x.when)) render(); });
+    el.addEventListener('click', (e) => {
+      const m = e.target.closest('[data-multi] button'); if (!m) return;
+      const k = m.parentNode.dataset.multi, on = !m.classList.contains('on'); m.classList.toggle('on', on); m.setAttribute('aria-checked', String(on));
+      v[k] = $$('button.on', m.parentNode).map((x) => x.dataset.v).join(', ');
+      const fe = m.closest('.fld'); if (fe) { fe.classList.remove('err'); const ms = $('.msg', fe); if (ms) ms.textContent = ''; }
+      const f = fields.filter((x) => x.k === k)[0]; if (f && f.onChange) f.onChange(v[k], v, api);
+      if (fields.some((x) => x.when)) render(); else segarkanWajib();
+    });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-opts] button'); if (!b) return; const k = b.parentNode.dataset.opts; v[k] = b.dataset.v; $$('button', b.parentNode).forEach((x) => x.classList.toggle('on', x === b)); const f = fields.filter((x) => x.k === k)[0]; if (f && f.onChange) f.onChange(v[k], v, api); if (fields.some((x) => x.when)) render(); else segarkanWajib(); });
     render();
     return api;
   }
@@ -330,7 +349,7 @@
   function tabel(cols, rows, opt) {
     opt = opt || {};
     if (!rows || !rows.length) return kosong(opt.kosong || 'Belum ada data', opt.kosongKet || '', opt.kosongAksi);
-    return '<div class="tbl-wrap"' + (opt.maxH ? ' style="max-height:' + opt.maxH + 'px"' : '') + '><table class="tbl ' + (opt.cards === false ? '' : 'cards') + '"><thead><tr>' + cols.map((c) => '<th class="' + (c.n ? 'n' : '') + '">' + esc(c.l) + '</th>').join('') + '</tr></thead><tbody>' +
+    return '<div class="tbl-wrap"' + (opt.maxH ? ' style="max-height:' + opt.maxH + 'px"' : '') + '><table class="tbl ' + (opt.cards === false ? '' : 'cards') + (opt.kelas ? ' ' + opt.kelas : '') + '"><thead><tr>' + cols.map((c) => '<th class="' + (c.n ? 'n' : '') + '">' + esc(c.l) + '</th>').join('') + '</tr></thead><tbody>' +
       rows.map((r, i) => '<tr class="' + (opt.klik ? 'click ' : '') + (r._cls || '') + '"' + (opt.klik ? ' data-i="' + i + '"' : '') + '>' + cols.map((c) => '<td class="' + (c.n ? 'n ' : '') + (c.cls || '') + '" data-l="' + esc(c.l) + '">' + (c.f ? c.f(r, i) : esc(r[c.k])) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
   }
   function pager(total, hal, per, onGo) {
@@ -354,16 +373,20 @@
       else { const w = W.open(url, '_blank'); if (!w) unduhBlob(blob, f.nama); }
     } catch (e) { toast(e.message, 'bad'); }
   }
-  /** Pilih & unggah PDF (≤ 5 MB) → fileId */
-  function pilihPdf(jenis, maksMB) {
+  /** Pilih & unggah PDF (≤ 5 MB) → { fileId, nama }; banyak = true → array hasil (boleh pilih beberapa berkas sekaligus) */
+  function pilihPdf(jenis, maksMB, banyak) {
     return new Promise((ok) => {
-      const i = D.createElement('input'); i.type = 'file'; i.accept = 'application/pdf,.pdf';
+      const i = D.createElement('input'); i.type = 'file'; i.accept = 'application/pdf,.pdf'; i.multiple = !!banyak;
       i.onchange = async () => {
-        const f = i.files[0]; if (!f) return ok(null);
-        if (f.size > (maksMB || 5) * 1048576) { toast('Ukuran PDF melebihi ' + (maksMB || 5) + ' MB.', 'bad'); return ok(null); }
-        if (!/pdf$/i.test(f.name) && f.type !== 'application/pdf') { toast('Berkas harus PDF.', 'bad'); return ok(null); }
-        toast('Mengunggah ' + f.name + '…');
-        try { const r = await act('berkas.unggah', { jenis, b64: await keB64(f), nama: f.name }); toast('PDF terunggah.', 'good'); ok({ fileId: r.fileId, nama: f.name }); } catch (e) { toast(e.message, 'bad'); ok(null); }
+        const files = Array.from(i.files || []), hasil = [];
+        for (const f of files) {
+          if (f.size > (maksMB || 5) * 1048576) { toast(f.name + ': ukuran melebihi ' + (maksMB || 5) + ' MB.', 'bad'); continue; }
+          if (!/pdf$/i.test(f.name) && f.type !== 'application/pdf') { toast(f.name + ': berkas harus PDF.', 'bad'); continue; }
+          toast('Mengunggah ' + f.name + '…');
+          try { const r = await kirim('berkas.unggah', { jenis, b64: await keB64(f), nama: f.name }); hasil.push({ fileId: r.fileId, nama: f.name }); } catch (e) { toast(f.name + ': ' + e.message, 'bad'); }
+        }
+        if (hasil.length) toast(hasil.length > 1 ? hasil.length + ' PDF terunggah.' : 'PDF terunggah.', 'good');
+        ok(banyak ? hasil : hasil[0] || null);
       };
       i.click();
     });
@@ -391,13 +414,13 @@
   // ================= Menu per peran
   const MENU = {
     KP: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan (pengganti)', 'approve', 'approval'],
-      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
+      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
       ['impor', 'Pengaturan > Impor Data', 'up'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv'],
       ['admin', 'Kelola User & Master', 'users'], ['pengaturan', 'Pengaturan', 'gear']],
     RO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
-      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'],
+      ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'],
       ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv']],
-    BO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['recoveries', 'Input Recoveries Harian', 'money'], ['jadwal', 'Jadwal Kegiatan', 'cal', 'kembali'], ['realisasi', 'Realisasi Kegiatan', 'pin'],
+    BO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['recoveries', 'Input Recoveries Harian', 'money'], ['jadwal', 'Jadwal Kegiatan', 'cal', 'kembali'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'],
       ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'],
       ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv']]
   };
@@ -699,7 +722,7 @@
 
   // ================= Ekspor ke global
   Object.assign(App, { ic, esc, $, $$, num, ribu, rp, rpPendek, M, Mn, pct, signPct, signM, kelas, BLN, BULAN, HARI, pd, ds, today, addD, tgl, tglS, waktu, ymNow, ymLabel, debounce, store,
-    get, swr, act, kirim, ApiError, Cache, Lib, prefetch, kunciHalaman, menuPeranList: () => menuPeran(), menuPeranIds: () => menuPeran().map((m) => m[0]), toast, modal, konfirmasi, mintaTeks, sibuk, skel, kosong, pill, stPill, katPill, prod, unitNama, buatForm, tabel, pager, keB64, unduhBlob, bukaBerkas, pilihPdf,
+    terbilang, get, swr, act, kirim, ApiError, Cache, Lib, prefetch, kunciHalaman, menuPeranList: () => menuPeran(), menuPeranIds: () => menuPeran().map((m) => m[0]), toast, modal, konfirmasi, mintaTeks, sibuk, skel, kosong, pill, stPill, katPill, prod, unitNama, buatForm, tabel, pager, keB64, unduhBlob, bukaBerkas, pilihPdf,
     logoHtml, logoSwap, setTema, setBadge, Sesi, route, mulai, inisial });
   D.addEventListener('DOMContentLoaded', () => setTimeout(mulai, 0));
 })();

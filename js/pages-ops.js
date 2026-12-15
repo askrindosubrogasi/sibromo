@@ -10,7 +10,8 @@
   const lblBuat = () => (isBO() ? 'Buat Rencana' : 'Tambah Kegiatan');
   const prodOpsi = () => (A.boot.produk || []).filter((p) => p.Produk_Code !== 'KUR').map((p) => [p.Produk_Code, p.Nama_Produk]);
   const tujuanOpsi = () => (A.boot.tujuan || []).map((t) => [t.Nama, t.Nama]);
-  const wajibTarget = (t) => { const x = (A.boot.tujuan || []).filter((y) => y.Nama === t)[0]; return x ? String(x.Wajib_Target).toUpperCase() === 'YA' : /penagihan|negosiasi|agunan/i.test(t || ''); };
+  const wajibTarget1 = (t) => { const x = (A.boot.tujuan || []).filter((y) => y.Nama === t)[0]; return x ? String(x.Wajib_Target).toUpperCase() === 'YA' : /penagihan|negosiasi|agunan/i.test(t || ''); };
+  const wajibTarget = (t) => String(t || '').split(/\s*,\s*/).filter(String).some(wajibTarget1);
   const libur = () => { const m = {}; (A.boot.libur || []).forEach((x) => (m[x[0]] = x[1])); return m; };
   function errForm(f, e) { if (e.fields) f.errors(e.fields); toast(e.message, 'bad'); }
   const senin = (s) => { const d = pd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ds(d); };
@@ -116,7 +117,11 @@
         (re ? '<h3 class="mt">Realisasi</h3><div class="box"><div class="kv">' + [['Tanggal', tgl(re.Tanggal_Realisasi) + (re.Jam_Realisasi ? ' · ' + re.Jam_Realisasi : '')], ['Hasil penagihan', re.Hasil_Penagihan], ['Nominal tertagih', rp(re.Nominal_Tertagih)], ['Tindak lanjut', re.Tindak_Lanjut + (re.Target_Tgl_Tindak_Lanjut ? ' (target ' + tgl(re.Target_Tgl_Tindak_Lanjut, false) + ')' : '')],
           ['Tanggal foto terbaca', tgl(re.Tanggal_Foto_Terbaca) + ' · ' + (re.Metode_Baca_Tanggal || '')], ['Lokasi', re.Latitude ? (+re.Latitude).toFixed(5) + ', ' + (+re.Longitude).toFixed(5) + ' · ' + (re.Sumber_GPS || '') : '–'], ['Jarak ke rencana', re.Jarak_Rencana_M !== '' ? re.Jarak_Rencana_M + ' m' + (re.Flag_Jarak === 'YA' ? ' ⚠ melebihi ambang' : '') : '–'], ['Hasil kunjungan', re.Hasil_Kunjungan]]
           .map((x) => '<div><div class="k">' + x[0] + '</div><div class="v' + (/⚠/.test(x[1]) ? ' bad' : '') + '">' + esc(x[1]) + '</div></div>').join('') + '</div><div class="row mt">' + [re.Foto_1, re.Foto_2, re.Foto_3].filter(String).map((f, i) => '<button class="btn sm" data-file="' + esc(f) + '">' + ic('image', 'sm') + 'Foto ' + (i + 1) + '</button>').join('') + (re.PDF_Pendukung ? '<button class="btn sm" data-file="' + esc(re.PDF_Pendukung) + '">' + ic('doc', 'sm') + 'PDF pendukung</button>' : '') + '</div></div>' : '') +
-        (d.rekon ? '<h3 class="mt">Rekonsiliasi Mitra Perbankan</h3><div class="box"><div class="kv">' + [['Mitra', d.rekon.Mitra_Bank], ['Periode data', d.rekon.Periode_Data], ['Debitur mitra / internal', d.rekon.Jml_Debitur_Mitra + ' / ' + d.rekon.Jml_Debitur_Internal], ['Nominal mitra / internal', rp(d.rekon.Nominal_Mitra) + ' / ' + rp(d.rekon.Nominal_Internal)], ['Selisih', rp(d.rekon.Selisih_Nominal) + ' · ' + d.rekon.Selisih_Debitur + ' debitur'], ['Status', d.rekon.Status_Rekon], ['Penyebab', d.rekon.Penyebab || '–'], ['Tindak lanjut', d.rekon.Tindak_Lanjut || '–']].map((x) => '<div><div class="k">' + x[0] + '</div><div class="v">' + esc(x[1]) + '</div></div>').join('') + '</div>' + (d.rekon.PDF_BA ? '<button class="btn sm mt" data-file="' + esc(d.rekon.PDF_BA) + '">' + ic('doc', 'sm') + 'Berita acara</button>' : '') + '</div>' : '');
+        (d.rekon ? '<h3 class="mt">Hasil Rekonsiliasi</h3><div class="box"><div class="row between" style="gap:8px;flex-wrap:wrap">' + stPill(d.rekon.Status_Monitor || 'Baru') + '<a class="btn sm" href="#/rekon/' + esc(d.rekon.ID_Rekon) + '">' + ic('rekon', 'sm') + 'Buka di Monitoring Rekonsiliasi</a></div><div class="kv mt-s">' +
+          [['Potensi recoveries', rp(d.rekon.Potensi_Recoveries)], ['Permintaan bantuan', d.rekon.Bantuan && d.rekon.Bantuan !== 'Tidak' ? d.rekon.Bantuan + ': ' + (d.rekon.Catatan_Bantuan || '') : 'Tidak'], ['Tanggapan terakhir', d.rekon.Tanggapan_Terakhir ? d.rekon.Tanggapan_Oleh + ': ' + d.rekon.Tanggapan_Terakhir : '–']]
+            .concat(d.rekon.Mitra_Bank ? [['Data mitra', d.rekon.Mitra_Bank + ' · ' + (d.rekon.Periode_Data || '') + ' · ' + (d.rekon.Status_Rekon || '')], ['Selisih', rp(d.rekon.Selisih_Nominal) + ' · ' + d.rekon.Selisih_Debitur + ' debitur']] : [])
+            .map((x) => '<div><div class="k">' + x[0] + '</div><div class="v">' + esc(x[1]) + '</div></div>').join('') + '</div>' +
+          String(d.rekon.Dokumen_BA || d.rekon.PDF_BA || '').split(',').filter(String).map((f, i) => '<button class="btn sm mt" data-file="' + esc(f.trim()) + '">' + ic('doc', 'sm') + 'Berita Acara ' + (i + 1) + '</button> ').join('') + '</div>' : '');
       const f = [];
       if (bisaEdit) f.push('<button class="btn" data-a="edit">' + ic('edit', 'sm') + 'Ubah</button>');
       if (milik(j) && ['Approved', 'Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1) f.push('<button class="btn" data-a="resch">' + ic('cal', 'sm') + 'Ubah Tanggal</button>', '<button class="btn danger" data-a="batal">Batalkan</button>');
@@ -159,7 +164,7 @@
       { k: 'SHS', label: 'g. SHS (Rp)', type: 'money', req: 1 },
       { k: 'Nomor_Pipeline', label: 'Nomor Pipeline terkait', readonly: 1, ph: 'otomatis dari CL' },
       { section: 'Tujuan & target', icon: 'target' },
-      { k: 'Tujuan', label: 'i. Tujuan Kunjungan', type: 'select', req: 1, opts: tujuanOpsi },
+      { k: 'Tujuan', label: 'i. Tujuan Kunjungan / Kegiatan (boleh lebih dari satu)', type: 'multi', req: 1, full: 1, opts: tujuanOpsi, help: 'Pilih <b>Rekonsiliasi</b> bila kunjungan ini untuk rekonsiliasi: bagian Hasil Rekonsiliasi akan muncul saat mengisi realisasi.' },
       { k: 'Target_Recoveries', label: 'j. Target Recoveries (Rp)', type: 'money', req: (v) => wajibTarget(v.Tujuan), positif: 1, help: 'Wajib > 0 untuk Penagihan, Negosiasi, Monitoring Agunan.', check: (x, v) => (wajibTarget(v.Tujuan) && !(num(x) > 0) ? 'Target recoveries wajib > 0.' : '') },
       { k: 'Keterangan', label: 'k. Keterangan', type: 'textarea', full: 1, rows: 2 },
       { section: 'Lokasi', icon: 'pin' },
@@ -212,15 +217,18 @@
     if (!aktif()) return;
     const j = d.jadwal, re = d.realisasi || {}, rk = d.rekon || {}, isRekon = /rekonsiliasi/i.test(j.Tujuan);
     if (['Approved', 'Completed'].indexOf(j.Status_Jadwal) < 0) { el.innerHTML = '<div class="card pad">' + kosong('Realisasi belum dapat diisi', 'Jadwal berstatus ' + esc(j.Status_Jadwal) + '. Realisasi hanya untuk jadwal Approved.', '<a class="btn" href="#/jadwal">Kembali</a>') + '</div>'; return; }
-    const fotos = [re.Foto_1, re.Foto_2, re.Foto_3].filter(String).map((id) => ({ id, ok: true, pesan: 'Tersimpan · ' + (re.Metode_Baca_Tanggal || '') }));
+    const fotos = [re.Foto_1, re.Foto_2, re.Foto_3].filter(Boolean).map((id) => ({ id, ok: true, pesan: 'Tersimpan · ' + (re.Metode_Baca_Tanggal || '') }));
     const gps = { lat: re.Latitude || '', lng: re.Longitude || '', sumber: re.Sumber_GPS || '' };
-    let pt = null, pdfP = re.PDF_Pendukung || '', pdfBA = rk.PDF_BA || '';
+    let pt = null, pdfP = re.PDF_Pendukung || '';
+    const dokBA = String(rk.Dokumen_BA || rk.PDF_BA || '').split(',').map((x) => x.trim()).filter(String).map((id, i) => ({ id, nama: 'Berita Acara ' + (i + 1) + ' (tersimpan)' }));
     el.innerHTML = '<div class="page-h"><div><a href="#/realisasi" class="small">' + ic('cl', 'sm') + ' Realisasi Kegiatan</a><h1>Isi Realisasi Kegiatan</h1></div>' + stPill(j.Status_Jadwal) + '</div>' +
       '<div class="card pad"><div class="row between"><span class="small muted">Debitur & Nomor CL</span>' + katPill(j.Produk_Code) + '</div><h2 class="mt-s">' + esc(j.Nama_Debitur) + ' · ' + esc(j.Nomor_CL) + '</h2><div class="kv mt"><div><div class="k">Tujuan</div><div class="v">' + esc(j.Tujuan) + '</div></div><div><div class="k">Jadwal</div><div class="v">' + tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + esc(j.Jam_Kunjungan) : '') + '</div></div><div><div class="k">Target Recoveries</div><div class="v">' + (j.Target_Recoveries ? rp(j.Target_Recoveries) : '–') + '</div></div><div><div class="k">Alamat</div><div class="v">' + esc(j.Alamat_Kunjungan) + '</div></div></div></div>' +
       '<div class="card mt"><div class="card-b" id="fbox"></div><div class="card-b" style="border-top:1px solid var(--border)"><h3>5. Validasi Foto Bukti (wajib 1–3 foto)</h3><p class="small muted">Tanggal foto (EXIF, atau watermark lewat OCR bila EXIF kosong) harus sama dengan tanggal kunjungan ' + tgl(j.Tanggal_Kunjungan) + '. Foto yang tidak sesuai ditolak dan tidak disimpan.</p><label class="drop" id="drop">' + ic('image') + ' Unggah Foto dari Galeri<input type="file" accept="image/*" multiple hidden id="fin"></label><div class="photos mt" id="fotos"></div></div>' +
       '<div class="card-b" style="border-top:1px solid var(--border)"><h3>6. Lokasi Kegiatan (GPS)</h3><p class="small muted">Pin otomatis dari EXIF foto atau GPS HP; dapat digeser/ketuk peta (tercatat "Pilih di Peta"). Dianjurkan, tidak wajib.</p><div id="peta"></div></div>' +
       '<div class="card-b" style="border-top:1px solid var(--border)"><h3>7. Bukti Pendukung (opsional)</h3><div class="row"><button class="btn" id="pdfP">' + ic('doc', 'sm') + 'Unggah PDF (maks. 5 MB)</button><span class="small" id="pdfPInfo">' + (pdfP ? 'PDF tersimpan' : '') + '</span></div></div>' +
-      (isRekon ? '<div class="card-b" style="border-top:1px solid var(--border)"><h3>Rekonsiliasi Mitra Perbankan</h3><div id="rkbox" class="mt-s"></div><div class="row mt"><button class="btn" id="pdfBA">' + ic('doc', 'sm') + 'Unggah PDF Berita Acara</button><span class="small" id="pdfBAInfo">' + (pdfBA ? 'BA tersimpan' : '') + '</span></div><div class="msg bad small" id="baMsg"></div></div>' : '') +
+      (isRekon ? '<div class="card-b rk-sec" id="rkSec"><div class="rk-kepala"><span class="rk-tanda">R</span><div><h3>Hasil Rekonsiliasi</h3><p class="small muted">Muncul karena tujuan kunjungan ini termasuk Rekonsiliasi. Hasilnya tampil di menu Monitoring Rekonsiliasi untuk RO dan KP.</p></div>' +
+        (rk.Status_Monitor ? '<a class="rk-st" href="#/rekon/' + esc(rk.ID_Rekon) + '">' + stPill(rk.Status_Monitor) + '</a>' : '') + '</div><div id="rkbox"></div>' +
+        '<details class="rk-mitra mt"' + (rk.Mitra_Bank ? ' open' : '') + '><summary>Rincian data mitra perbankan (opsional)</summary><div id="rkMitra" class="mt-s"></div></details></div>' : '') +
       '<div class="savebar"><a class="btn" href="#/realisasi">Batal</a><button class="btn pri" id="simpan">' + ic('check', 'sm') + 'Simpan Realisasi</button></div></div>';
     const f = buatForm([
       { k: 'Tanggal_Realisasi', label: '1. Tanggal Realisasi', type: 'date', req: 1, min: j.Tanggal_Kunjungan, max: today() },
@@ -232,19 +240,35 @@
       { k: 'Tindak_Lanjut', label: 'Tindak Lanjut', type: 'textarea', req: 1, full: 1, rows: 2 }
     ], Object.assign({ Tanggal_Realisasi: j.Tanggal_Kunjungan <= today() ? (re.Tanggal_Realisasi || j.Tanggal_Kunjungan) : today(), Jam_Realisasi: re.Jam_Realisasi || new Date().toTimeString().slice(0, 5) }, re));
     $('#fbox', el).appendChild(f.el);
-    let frk = null;
+    let frk = null, frm = null;
     if (isRekon) {
+      const gambarDok = (box) => {
+        box.innerHTML = '<button type="button" class="rk-drop" id="baPilih">' + ic('up', 'lg') + '<b>Unggah Berita Acara Rekonsiliasi (PDF)</b><span>Hanya .pdf · maks. 5 MB per berkas · boleh lebih dari satu</span></button>' +
+          (dokBA.length ? '<ul class="rk-dok">' + dokBA.map((d, i) => '<li>' + ic('doc', 'sm') + '<span>' + esc(d.nama) + '</span><button type="button" class="btn sm ghost" data-lihat="' + esc(d.id) + '">Lihat</button><button type="button" class="btn sm ghost" data-hapus="' + i + '" aria-label="Hapus ' + esc(d.nama) + '">' + ic('x', 'sm') + '</button></li>').join('') + '</ul>' : '');
+      };
       frk = buatForm([
-        { k: 'Mitra_Bank', label: 'Mitra bank', type: 'select', req: 1, opts: (A.boot.mitra || []).map((m) => [m.Kode, m.Nama]) }, { k: 'Periode_Data', label: 'Periode data', req: 1, ph: 'mis. November 2026' },
+        { k: 'Potensi_Recoveries', label: 'Potensi recoveries hasil rekonsiliasi (Rp)', type: 'money', req: 1, help: '<span id="rkTerbilang">' + (rk.Potensi_Recoveries !== undefined && rk.Potensi_Recoveries !== '' ? 'Terbilang: ' + esc(A.terbilang(rk.Potensi_Recoveries)) : 'Isi 0 bila tidak ada potensi.') + '</span>',
+          onChange: (x) => { const t = $('#rkTerbilang', el); if (t) t.textContent = x === '' ? 'Isi 0 bila tidak ada potensi.' : 'Terbilang: ' + A.terbilang(x); } },
+        { k: 'dokumen', label: 'Dokumen / bukti pendukung', type: 'custom', req: 1, full: 1, render: (box) => gambarDok(box), check: (x) => (x ? '' : 'Unggah minimal satu PDF Berita Acara Rekonsiliasi.') },
+        { k: 'Bantuan', label: 'Perlu bantuan tindak lanjut?', type: 'opts', req: 1, full: 1, opts: [['Tidak', 'Tidak perlu'], ['RO', 'Perlu bantuan RO'], ['KP', 'Perlu bantuan KP']] },
+        { k: 'Catatan_Bantuan', label: 'Bantuan yang dibutuhkan', type: 'textarea', rows: 2, full: 1, when: (v) => v.Bantuan === 'RO' || v.Bantuan === 'KP', req: (v) => v.Bantuan === 'RO' || v.Bantuan === 'KP', ph: 'mis. Debitur grup usaha di kota lain, mohon bantuan eskalasi penagihan.' }
+      ], Object.assign({ Bantuan: 'Tidak' }, rk, { Potensi_Recoveries: rk.Potensi_Recoveries === undefined ? '' : rk.Potensi_Recoveries, dokumen: dokBA.length ? 'ada' : '' }));
+      const tandaiDok = () => { frk.v.dokumen = dokBA.length ? 'ada' : ''; };
+      $('#rkbox', el).appendChild(frk.el);
+      frm = buatForm([
+        { k: 'Mitra_Bank', label: 'Mitra bank', type: 'select', opts: (A.boot.mitra || []).map((m) => [m.Kode, m.Nama]) }, { k: 'Periode_Data', label: 'Periode data', ph: 'mis. November 2026' },
         { k: 'Jml_Debitur_Mitra', label: 'Jumlah debitur versi mitra', type: 'number', min: 0 }, { k: 'Jml_Debitur_Internal', label: 'Jumlah debitur internal', type: 'number', min: 0 },
         { k: 'Nominal_Mitra', label: 'Nominal versi mitra (Rp)', type: 'money' }, { k: 'Nominal_Internal', label: 'Nominal internal (Rp)', type: 'money' },
-        { k: 'selisih', label: 'Selisih (otomatis)', type: 'custom', full: 1, render: (box, v) => { const s = num(v.Nominal_Mitra) - num(v.Nominal_Internal), sd = num(v.Jml_Debitur_Mitra) - num(v.Jml_Debitur_Internal); box.innerHTML = '<div class="box" style="margin:0"><b class="' + (s ? 'warn' : 'good') + '">' + rp(s) + '</b> · ' + sd + ' debitur</div>'; } },
-        { k: 'Status_Rekon', label: 'Status', type: 'opts', req: 1, full: 1, opts: [['Sesuai', 'Sesuai'], ['Selisih', 'Selisih'], ['Dalam Proses', 'Dalam Proses']] },
-        { k: 'Penyebab', label: 'Penyebab selisih', type: 'textarea', rows: 2, req: (v) => v.Status_Rekon === 'Selisih', full: 1 }, { k: 'Tindak_Lanjut', label: 'Tindak lanjut rekonsiliasi', type: 'textarea', rows: 2, full: 1 }
+        { k: 'Status_Rekon', label: 'Status data mitra', type: 'opts', full: 1, opts: [['Sesuai', 'Sesuai'], ['Selisih', 'Selisih'], ['Dalam Proses', 'Dalam Proses']] },
+        { k: 'Penyebab', label: 'Penyebab selisih', type: 'textarea', rows: 2, req: (v) => v.Status_Rekon === 'Selisih', full: 1 }, { k: 'Tindak_Lanjut', label: 'Tindak lanjut rekonsiliasi (bila beda dari tindak lanjut kunjungan)', type: 'textarea', rows: 2, full: 1 }
       ], rk);
-      frk.el.addEventListener('input', A.debounce(() => { const b = $('[data-custom="selisih"]', frk.el); if (b) { const v = frk.values(), s = num(v.Nominal_Mitra) - num(v.Nominal_Internal), sd = num(v.Jml_Debitur_Mitra) - num(v.Jml_Debitur_Internal); b.innerHTML = '<div class="box" style="margin:0"><b class="' + (s ? 'warn' : 'good') + '">' + rp(s) + '</b> · ' + sd + ' debitur</div>'; } }, 150));
-      $('#rkbox', el).appendChild(frk.el);
-      $('#pdfBA', el).onclick = async () => { const r = await A.pilihPdf('ba'); if (r) { pdfBA = r.fileId; $('#pdfBAInfo', el).textContent = '✓ ' + r.nama; $('#baMsg', el).textContent = ''; } };
+      $('#rkMitra', el).appendChild(frm.el);
+      $('#rkbox', el).addEventListener('click', async (e) => {
+        const pil = e.target.closest('#baPilih'), lh = e.target.closest('[data-lihat]'), hp = e.target.closest('[data-hapus]'), box = $('[data-custom="dokumen"]', el);
+        if (pil) { const r = await A.pilihPdf('ba', 5, true); if (r && r.length) { r.forEach((x) => dokBA.push({ id: x.fileId, nama: x.nama })); tandaiDok(); gambarDok(box); const fe = box.closest('.fld'); fe.classList.remove('err'); $('.msg', fe).textContent = ''; } }
+        else if (lh) A.bukaBerkas(lh.dataset.lihat);
+        else if (hp) { dokBA.splice(+hp.dataset.hapus, 1); tandaiDok(); gambarDok(box); }
+      });
     }
     $('#pdfP', el).onclick = async () => { const r = await A.pilihPdf('pendukung'); if (r) { pdfP = r.fileId; $('#pdfPInfo', el).textContent = '✓ ' + r.nama; } };
     const tulisFoto = () => { $('#fotos', el).innerHTML = fotos.map((x, i) => '<div class="photo">' + (x.url ? '<img src="' + x.url + '" alt="">' : '<div style="height:96px;display:grid;place-items:center" class="muted">' + ic('image', 'lg') + '</div>') + '<div class="st ' + (x.ok === true ? 'ok' : x.ok === false ? 'no' : 'wait') + '">' + (x.ok === true ? '✓ ' : x.ok === false ? '! ' : '… ') + esc(x.pesan) + '</div><button class="x" data-del="' + i + '" aria-label="Hapus">' + ic('x', 'sm') + '</button></div>').join(''); $('#drop', el).hidden = fotos.filter((x) => x.ok !== false).length >= 3; };
@@ -272,18 +296,17 @@
       if (!gps.lat && navigator.geolocation) navigator.geolocation.getCurrentPosition((pos) => { if (!gps.lat) p.set(pos.coords.latitude, pos.coords.longitude, 'GPS HP'); }, () => { }, { enableHighAccuracy: true, timeout: 10000 });
     });
     $('#simpan', el).onclick = async (e) => {
-      let ok = f.validate(); if (frk && !frk.validate()) ok = false;
+      let ok = f.validate(); if (frk && !frk.validate()) ok = false; if (frm && !frm.validate()) { ok = false; $('.rk-mitra', el).open = true; }
       const ids = fotos.filter((x) => x.ok === true && x.id).map((x) => x.id);
       if (!ids.length) { toast('Unggah minimal 1 foto bukti dengan tanggal sesuai.', 'bad'); ok = false; }
       if (fotos.some((x) => x.ok === null)) { toast('Tunggu validasi foto selesai.', 'bad'); return; }
-      if (frk && frk.get('Status_Rekon') && frk.get('Status_Rekon') !== 'Dalam Proses' && !pdfBA) { $('#baMsg', el).textContent = 'Unggah PDF berita acara.'; ok = false; }
       if (!ok) return;
       A.sibuk(e.currentTarget, true);
       try {
-        const r = await act('realisasi.simpan', Object.assign(f.values(), { ID_Jadwal: j.ID_Jadwal, fotos: ids, Latitude: gps.lat, Longitude: gps.lng, Sumber_GPS: gps.sumber, PDF_Pendukung: pdfP, rekon: frk ? Object.assign(frk.values(), { PDF_BA: pdfBA }) : null }), { ke: 'realisasi' });
+        const r = await act('realisasi.simpan', Object.assign(f.values(), { ID_Jadwal: j.ID_Jadwal, fotos: ids, Latitude: gps.lat, Longitude: gps.lng, Sumber_GPS: gps.sumber, PDF_Pendukung: pdfP, rekon: frk ? Object.assign(frm.values(), frk.values(), { Dokumen_BA: dokBA.map((d) => d.id) }) : null }), { ke: 'realisasi' });
         toast('Realisasi tersimpan. Jadwal Completed.' + (r.flagJarak ? ' ⚠ Jarak ' + r.jarak + ' m melebihi ambang.' : ''), r.flagJarak ? '' : 'good', 5000);
         location.hash = '#/realisasi';
-      } catch (er) { if (er.fields) { f.errors(er.fields); if (frk) { const m = {}; Object.keys(er.fields).forEach((k) => { if (k.indexOf('rekon.') === 0) m[k.slice(6)] = er.fields[k]; }); frk.errors(m); } } toast(er.message, 'bad'); } finally { A.sibuk(e.currentTarget, false); }
+      } catch (er) { if (er.fields) { f.errors(er.fields); if (frk) { const m = {}; Object.keys(er.fields).forEach((k) => { if (k.indexOf('rekon.') === 0) m[k.slice(6) === 'Dokumen_BA' ? 'dokumen' : k.slice(6)] = er.fields[k]; }); frk.errors(m); frm.errors(m); } } toast(er.message, 'bad'); } finally { A.sibuk(e.currentTarget, false); }
     };
   }
 
