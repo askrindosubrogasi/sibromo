@@ -129,8 +129,14 @@
           list.slice().sort((a, b) => (b.u.GAB.sea.pct || 0) - (a.u.GAB.sea.pct || 0)), { maxH: 560 });
         }
       }
+      // ambil lebih dulu pilihan yang paling mungkin diklik berikutnya: kategori lain & bulan sebelumnya (1 batch saat senggang)
+      const tetangga = () => {
+        const p = st.ym.split('-'), dl = new Date(+p[0], +p[1] - 2, 1), ymL = dl.getFullYear() + '-' + String(dl.getMonth() + 1).padStart(2, '0');
+        return ['GAB', 'KUR', 'NON'].filter((k) => k !== st.kategori).map((k) => ['kinerja.dashboard', { ym: st.ym, ro: st.ro, bo: st.bo, kategori: k }])
+          .concat([['kinerja.dashboard', { ym: ymL, ro: st.ro, bo: st.bo, kategori: st.kategori }]]);
+      };
       const muat = () => swr('kinerja.dashboard', { ym: st.ym, ro: st.ro, bo: st.bo, kategori: st.kategori }, (d) => {
-        if (!aktif()) return; D0 = d; const u = d.ringkas, bl = A.BLN[d.periode.M - 1] + ' ' + d.periode.y;
+        if (!aktif()) return; D0 = d; A.pratinjau(tetangga()); const u = d.ringkas, bl = A.BLN[d.periode.M - 1] + ' ' + d.periode.y;
         $('#sumber', el).innerHTML = d.sumber === 'resmi' ? pill(bl + ': Data Resmi (Divisi Akuntansi)', 'good') : d.sumber === 'sementara' ? pill(bl + ': Data Sementara (Input Harian)', 'orange') : pill(bl + ': belum ada data', '');
         $('#m3', el).innerHTML = kartu('Full Year (YtD vs RKAP)', 'Januari – Desember ' + d.periode.y, 'bank', u.fy, 'fy', ['Realisasi YtD', 'Target RKAP'], yoyPill(u.yoy)) +
           kartu('Seasonal (Jan–' + A.BLN[d.periode.M - 1] + ')', 'Pencapaian pola musiman', 'trend', u.sea, 'sea', ['Realisasi YtD', 'Target Seasonal'], yoyPill(u.yoy)) +
@@ -223,17 +229,25 @@
         }).join('') : '<div class="card pad">' + kosong('Tidak ada pengajuan menunggu', 'Semua pengajuan sudah diputuskan.') + '</div>';
         $('#btnMassal', el).disabled = !pilih.size; $('#btnMassal', el).innerHTML = ic('check', 'sm') + 'Setujui Terpilih (' + pilih.size + ')';
       };
+      /* Optimistis: pengajuan langsung hilang dari daftar saat diklik (tanpa menunggu server); bila server menolak
+         atau koneksi gagal, pengajuan itu dikembalikan ke daftar di posisi semula beserta pesan galatnya. */
+      const kunciItem = (i) => i.jenis + '|' + i.id;
       const putus = async (items, kep, btn) => {
         let catatan = '';
         if (kep === 'kembali') { catatan = await A.mintaTeks('Kembalikan pengajuan', 'Catatan untuk BO', true, 'Kembalikan'); if (catatan === null) return; }
-        A.sibuk(btn, true);
+        const set = new Set(items), semula = data.items.slice(), kata = kep === 'setuju' ? 'disetujui' : 'dikembalikan';
+        data.items = data.items.filter((i) => !set.has(kunciItem(i))); data.hitung = hit(data.items); items.forEach((k) => pilih.delete(k)); tulis();
+        toast(items.length + ' pengajuan ' + kata + ' · menyimpan…', '', 1600);
         try {
           const r = await act('approval.putus', { items: items.map((k) => ({ jenis: k.split('|')[0], id: k.slice(k.indexOf('|') + 1) })), keputusan: kep, catatan });
-          toast(A.esc ? r.ok + ' pengajuan ' + (kep === 'setuju' ? 'disetujui' : 'dikembalikan') + (r.gagal.length ? ' · ' + r.gagal.length + ' gagal' : '') : '', r.gagal.length ? 'bad' : 'good');
-          const ok = new Set(items); data.items = data.items.filter((i) => !ok.has(i.jenis + '|' + i.id) || r.gagal.some((g) => g.indexOf(i.id) === 0));
-          data.hitung = hit(data.items); items.forEach((k) => pilih.delete(k)); tulis();
+          const gagal = (i) => set.has(kunciItem(i)) && r.gagal.some((g) => g.indexOf(i.id) === 0);
+          if (r.gagal.length) { const ada = new Set(data.items.map(kunciItem)); data.items = semula.filter((i) => ada.has(kunciItem(i)) || gagal(i)); data.hitung = hit(data.items); if (aktif()) tulis(); }
+          toast(r.ok + ' pengajuan ' + kata + (r.gagal.length ? ' · ' + r.gagal.length + ' gagal' : '') + '.', r.gagal.length ? 'bad' : 'good');
           if (r.gagal.length) toast(r.gagal.join('; '), 'bad', 7000);
-        } catch (e) { toast(e.message, 'bad'); } finally { A.sibuk(btn, false); }
+        } catch (e) {
+          const ada = new Set(data.items.map(kunciItem)); data.items = semula.filter((i) => ada.has(kunciItem(i)) || set.has(kunciItem(i))); data.hitung = hit(data.items);
+          if (aktif()) tulis(); toast(e.message + ' Pengajuan dikembalikan ke daftar.', 'bad', 7000);
+        }
       };
       const hit = (items) => { const h = { semua: items.length, jadwal: 0, pipeline: 0, anggaran: 0, tertunda: 0 }; items.forEach((i) => { h[i.jenis]++; if (i.tertunda) h.tertunda++; }); return h; };
       el.addEventListener('click', (e) => {
@@ -313,4 +327,9 @@
   A.pages.beranda.muat = () => { if (A.boot.me.role === 'BO') return [['beranda', {}]]; const st = A.store.get('st_beranda', { mode: 'bulan', periode: '', ro: '', bo: '', produk: '' }); return [['beranda', { mode: st.mode, periode: st.periode, ro: st.ro, bo: st.bo, produk: st.produk }]]; };
   A.pages.kinerja.muat = () => { const st = A.store.get('st_kinerja', { ym: A.ymNow(), ro: '', bo: '', kategori: 'GAB' }); return [['kinerja.dashboard', { ym: st.ym, ro: st.ro, bo: st.bo, kategori: st.kategori }]]; };
   A.pages.persetujuan.muat = () => [['approval.list', {}]];
+  A.pages.dashpipe.muat = () => {
+    const st = A.store.get('st_dp', { ym: ymNow(), ro: '', bo: '', produk: '' }), a = st.ym + '-01', d = A.pd(a); d.setMonth(d.getMonth() + 1); d.setDate(0);
+    return [['pipeline.dashboard', Object.assign({ dari: a, sampai: A.ds(d) }, { ro: st.ro, bo: st.bo, produk: st.produk })]];
+  };
+  A.pages.prognosa.muat = () => { const st = A.store.get('st_prog', { horizon: 'minggu', ro: '', bo: '', produk: '', pipeline: true }); return [['prognosa', { horizon: st.horizon, ro: st.ro, bo: st.bo, produk: st.produk, pipeline: st.pipeline }]]; };
 })();

@@ -4,7 +4,7 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.3.0';
+  const VERSI = '3.4.0';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
   const BACKEND_MIN = '3.3.0';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
@@ -150,7 +150,7 @@
   };
   const inflight = {};
   let antrean = [], jadwalBatch = null;
-  const BATCHABLE = /^(beranda|jadwal\.list|jadwal\.get|pipeline\.list|pipeline\.get|approval\.list|notif\.list|anggaran\.list|feedback\.list|realisasi\.list|recov\.get|dok\.list|pagu\.list|user\.list|kinerja\.dashboard|pipeline\.dashboard|lb\.get|prognosa|config\.get|master\.list|libur\.list|datauji\.status|tur\.data)$/;
+  const BATCHABLE = /^(beranda|jadwal\.list|jadwal\.get|pipeline\.list|pipeline\.get|approval\.list|notif\.list|anggaran\.list|feedback\.list|realisasi\.list|recov\.get|dok\.list|pagu\.list|user\.list|kinerja\.dashboard|pipeline\.dashboard|lb\.get|prognosa|config\.get|master\.list|libur\.list|datauji\.status|tur\.data|rekon\.list|rekon\.get|tutupbuku\.status|lb\.setelan)$/;
   function antreBatch(action, data) {
     return new Promise((resolve, reject) => {
       antrean.push({ action, data, resolve, reject });
@@ -182,11 +182,13 @@
   }
   /** SWR: render cache segera (bila ada), lalu render data terbaru. */
   function swr(action, data, render, opt) {
-    const k = Cache.k(action, data), c = Cache.get(k), basi = c && c.ep !== Cache.epoch, pg = basi ? $('#page .pg') : null;
+    const k = Cache.k(action, data), c = Cache.get(k), basi = c && c.ep !== Cache.epoch, pg0 = $('#page .pg');
+    // basi (dari sebelum penyimpanan) atau filter baru tanpa cache saat halaman sudah berisi: isi lama meredup → tanggapan langsung terlihat
+    const pg = basi || (!c && pg0 && !pg0.querySelector('.sk')) ? pg0 : null;
     if (c) { try { render(c.v, true); } catch (e) { console.error(e); } }
     if (pg) pg.classList.add('memuat-ulang');                  // data lama dari sebelum penyimpanan: tampil meredup sampai data baru tiba
     const selesai = () => { if (pg) pg.classList.remove('memuat-ulang'); };
-    return get(action, data, Object.assign({ ttl: c && c.ep === Cache.epoch ? 8 : 0 }, opt || {})).then((v) => { selesai(); if (!c || JSON.stringify(c.v) !== JSON.stringify(v)) render(v, false); return v; })
+    return get(action, data, Object.assign({ ttl: c && c.ep === Cache.epoch ? 30 : 0 }, opt || {})).then((v) => { selesai(); if (!c || JSON.stringify(c.v) !== JSON.stringify(v)) render(v, false); return v; })
       .catch((e) => { selesai(); if (!c) throw e; toast(e.message, 'bad'); });
   }
   /** Tulis data: 1 perjalanan jaringan. Data halaman yang akan ditampilkan sesudahnya ikut dibaca di eksekusi yang sama (_sesudah)
@@ -196,6 +198,7 @@
     const keys = opt.sesudah === false ? [] : (opt.ke ? kunciHalaman(opt.ke) : ((App._rekam && App._rekam.keys) || []).slice(-4));
     const j = await kirim(action, data, { lengkap: true, sesudah: keys });
     Cache.epoch++;
+    segarkanMenuLatar();
     (j.sesudah || []).forEach((r, i) => { const q = keys[i]; if (r && r.success && q) Cache.put(Cache.k(q[0], q[1]), r.data, true, true); });
     return j.data;
   }
@@ -220,7 +223,36 @@
   /** Ambil lebih dulu data halaman (latar, tergabung 1 batch). */
   function prefetch(halList) {
     const daftar = []; halList.forEach((h) => kunciHalaman(h).forEach((q) => { const c = Cache.get(Cache.k(q[0], q[1])); if (!(c && c.ep === Cache.epoch && Date.now() - c.t < 60000)) daftar.push(q); }));
-    daftar.slice(0, 10).forEach((q) => get(q[0], q[1], { latar: true, ttl: 60 }).catch(() => { }));
+    const lihat = {};
+    daftar.filter((q) => { const k = JSON.stringify(q); if (lihat[k]) return false; lihat[k] = 1; return true; }).slice(0, 20).forEach((q) => get(q[0], q[1], { latar: true, ttl: 60 }).catch(() => { }));
+  }
+  /** Setelah menyimpan, cache menu lain ditandai basi (epoch). Agar menu itu tetap terbuka seketika, data 6 menu teratas
+   *  diambil ulang di latar sekali setelah rentetan penyimpanan selesai (jeda ±1,2 dtk, 1 batch). */
+  let segarT = null;
+  function segarkanMenuLatar() {
+    clearTimeout(segarT);
+    segarT = setTimeout(() => saatIdle(() => { if (!Sesi.valid() || !App.boot) return; prefetch(menuPeran().map((m) => m[0]).filter((h) => h !== App.page && !/^(tv|tur)$/.test(h)).slice(0, 6)); }, 800), 1200);
+  }
+  /** Ambil lebih dulu kunci data tertentu saat senggang (mis. bulan sebelumnya / kategori lain di dasbor). */
+  function pratinjau(keys) {
+    saatIdle(() => keys.forEach((q) => { const c = Cache.get(Cache.k(q[0], q[1])); if (!(c && c.ep === Cache.epoch && Date.now() - c.t < 60000)) get(q[0], q[1], { latar: true, ttl: 60 }).catch(() => { }); }));
+  }
+  /* ---- Detail instan: daftar pemetaan elemen → [aksi, data]. Diambil lebih dulu saat kursor/jari menyentuh baris,
+     dan untuk beberapa baris teratas saat perangkat senggang, sehingga jendela detail terbuka tanpa menunggu server. */
+  const DETAIL = [];
+  function daftarDetail(sel, kunci) { DETAIL.push({ sel, kunci }); }
+  function ambilDetail(q) {
+    if (!q || !Sesi.valid()) return;
+    const c = Cache.get(Cache.k(q[0], q[1]));
+    if (!(c && c.ep === Cache.epoch && Date.now() - c.t < 30000)) get(q[0], q[1], { latar: true, ttl: 30 }).catch(() => { });
+  }
+  function detailSenggang(root, maks) {
+    setTimeout(() => saatIdle(() => {
+      if (!root || !root.isConnected) return;
+      const qs = [];
+      DETAIL.forEach((d) => $$(d.sel, root).slice(0, maks || 6).forEach((t) => { const q = d.kunci(t); if (q) qs.push(q); }));
+      qs.slice(0, 10).forEach(ambilDetail);
+    }), 700);
   }
   const saatIdle = (fn, ms) => (W.requestIdleCallback ? W.requestIdleCallback(fn, { timeout: ms || 2500 }) : setTimeout(fn, 900));
   /** Bangunkan mesin GAS & isi cache server selagi pengguna mengetik (ping GET tanpa CORS, maks. 1×/4 menit). */
@@ -350,7 +382,7 @@
     opt = opt || {};
     if (!rows || !rows.length) return kosong(opt.kosong || 'Belum ada data', opt.kosongKet || '', opt.kosongAksi);
     return '<div class="tbl-wrap"' + (opt.maxH ? ' style="max-height:' + opt.maxH + 'px"' : '') + '><table class="tbl ' + (opt.cards === false ? '' : 'cards') + (opt.kelas ? ' ' + opt.kelas : '') + '"><thead><tr>' + cols.map((c) => '<th class="' + (c.n ? 'n' : '') + '">' + esc(c.l) + '</th>').join('') + '</tr></thead><tbody>' +
-      rows.map((r, i) => '<tr class="' + (opt.klik ? 'click ' : '') + (r._cls || '') + '"' + (opt.klik ? ' data-i="' + i + '"' : '') + '>' + cols.map((c) => '<td class="' + (c.n ? 'n ' : '') + (c.cls || '') + '" data-l="' + esc(c.l) + '">' + (c.f ? c.f(r, i) : esc(r[c.k])) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+      rows.map((r, i) => '<tr class="' + (opt.klik ? 'click ' : '') + (r._cls || '') + '"' + (opt.klik ? ' data-i="' + i + '"' : '') + (opt.idBaris ? ' data-id="' + esc(opt.idBaris(r)) + '"' : '') + '>' + cols.map((c) => '<td class="' + (c.n ? 'n ' : '') + (c.cls || '') + '" data-l="' + esc(c.l) + '">' + (c.f ? c.f(r, i) : esc(r[c.k])) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
   }
   function pager(total, hal, per, onGo) {
     const n = Math.max(1, Math.ceil(total / per)); const id = 'pg' + Math.random().toString(36).slice(2, 7);
@@ -494,10 +526,17 @@
   }
   async function bukaBell() {
     const bp = $('#bellPanel'); bp.hidden = !bp.hidden; if (bp.hidden) return;
-    bp.innerHTML = '<div class="sk l"></div><div class="sk l"></div>';
-    try { const r = await get('notif.list', {}, { ttl: 15 }); setBadge(r.badge); bp.innerHTML = '<div class="row between" style="margin-bottom:10px"><b>Notifikasi</b><span class="small muted">' + r.items.length + ' item</span></div>' + (r.items.length ? popItems(r.items) : '<div class="empty" style="padding:20px">Tidak ada notifikasi baru.</div>'); }
-    catch (e) { bp.innerHTML = '<div class="bad small">' + esc(e.message) + '</div>'; }
+    const tampil = (r) => { setBadge(r.badge); bp.innerHTML = '<div class="row between" style="margin-bottom:10px"><b>Notifikasi</b><span class="small muted">' + r.items.length + ' item</span></div>' + (r.items.length ? popItems(r.items) : '<div class="empty" style="padding:20px">Tidak ada notifikasi baru.</div>'); };
     bp.onclick = (e) => { const it = e.target.closest('[data-go]'); if (it && it.dataset.go) { bp.hidden = true; location.hash = '#/' + it.dataset.go; } };
+    // isi lonceng sudah diambil lebih dulu saat senggang → tampil seketika; data > 15 dtk disegarkan diam-diam
+    const c = Cache.get(Cache.k('notif.list', {}));
+    if (c && c.ep === Cache.epoch) {
+      tampil(c.v);
+      if (Date.now() - c.t > 15000) get('notif.list', {}, { ttl: 0 }).then((r) => { if (!bp.hidden && JSON.stringify(r) !== JSON.stringify(c.v)) tampil(r); }).catch(() => { });
+      return;
+    }
+    bp.innerHTML = '<div class="sk l"></div><div class="sk l"></div>';
+    try { tampil(await get('notif.list', {}, { ttl: 15 })); } catch (e) { bp.innerHTML = '<div class="bad small">' + esc(e.message) + '</div>'; }
   }
   // ================= Kartu pengingat awal masuk ("Mulai bekerja")
   const PGN_IKON = { rencana: 'calp', perubahan: 'calx', pipeline: 'board', overdue: 'alarm', tanpa: 'calx', tertunda: 'hourglass', anggaran: 'wallet', recov: 'money',
@@ -695,12 +734,17 @@
     popupLogin(b.pengingat);
     heartbeat();
     // ambil lebih dulu data menu teratas peran ini saat perangkat senggang (1 batch), agar menu pertama kali dibuka langsung tampil
-    setTimeout(() => saatIdle(() => prefetch(menuPeran().map((m) => m[0]).filter((h) => h !== App.page && !/^(tv|laporan|impor|admin|pengaturan|tur)$/.test(h)).slice(0, 6))), 1200);
+    // gelombang 1: 6 menu teratas + isi lonceng; gelombang 2: sisa menu peran ini → setiap menu terbuka tanpa menunggu server
+    const hal = menuPeran().map((m) => m[0]).filter((h) => h !== App.page && !/^(tv|tur)$/.test(h));
+    setTimeout(() => saatIdle(() => { prefetch(hal.slice(0, 6)); ambilDetail(['notif.list', {}]); }), 1200);
+    setTimeout(() => saatIdle(() => prefetch(hal.slice(6))), 4500);
   }
   // ambil lebih dulu saat kursor/jari mendekati menu (100–300 ms sebelum klik)
   const niat = {};
   ['mouseover', 'touchstart', 'focusin'].forEach((ev) => D.addEventListener(ev, (e) => {
-    const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a || !App.boot) return;
+    if (!e.target.closest || !App.boot) return;
+    for (const d of DETAIL) { const t = e.target.closest(d.sel); if (t) { ambilDetail(d.kunci(t)); return; } }
+    const a = e.target.closest('a[href^="#/"]'); if (!a) return;
     const h = a.getAttribute('href').slice(2).split(/[?/]/)[0];
     if (!App.pages[h] || h === App.page || Date.now() - (niat[h] || 0) < 30000) return;
     niat[h] = Date.now(); prefetch([h]);
@@ -722,7 +766,7 @@
 
   // ================= Ekspor ke global
   Object.assign(App, { ic, esc, $, $$, num, ribu, rp, rpPendek, M, Mn, pct, signPct, signM, kelas, BLN, BULAN, HARI, pd, ds, today, addD, tgl, tglS, waktu, ymNow, ymLabel, debounce, store,
-    terbilang, get, swr, act, kirim, ApiError, Cache, Lib, prefetch, kunciHalaman, menuPeranList: () => menuPeran(), menuPeranIds: () => menuPeran().map((m) => m[0]), toast, modal, konfirmasi, mintaTeks, sibuk, skel, kosong, pill, stPill, katPill, prod, unitNama, buatForm, tabel, pager, keB64, unduhBlob, bukaBerkas, pilihPdf,
+    terbilang, get, swr, act, kirim, ApiError, Cache, Lib, prefetch, pratinjau, daftarDetail, detailSenggang, kunciHalaman, menuPeranList: () => menuPeran(), menuPeranIds: () => menuPeran().map((m) => m[0]), toast, modal, konfirmasi, mintaTeks, sibuk, skel, kosong, pill, stPill, katPill, prod, unitNama, buatForm, tabel, pager, keB64, unduhBlob, bukaBerkas, pilihPdf,
     logoHtml, logoSwap, setTema, setBadge, Sesi, route, mulai, inisial });
   D.addEventListener('DOMContentLoaded', () => setTimeout(mulai, 0));
 })();

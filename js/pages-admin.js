@@ -403,13 +403,14 @@
       const tab = async (t) => {
         $$('#tb button', el).forEach((b) => b.classList.toggle('on', b.dataset.t === t));
         const box = $('#isi', el); box.innerHTML = skel(5);
-        try { if (!C0) C0 = await get('config.get', {}, { fresh: true }); } catch (e) { box.innerHTML = kosong('Gagal', esc(e.message)); return; }
+        try { if (!C0) C0 = await get('config.get', {}, { ttl: 30 }); } catch (e) { box.innerHTML = kosong('Gagal', esc(e.message)); return; }
         const v = {}; C0.config.forEach((c) => (v[c.kunci] = c.nilai));
         if (t === 'umum') {
           const f = buatForm([{ section: 'Probabilitas pipeline (0–1)' }, { k: 'PROB_P1', label: 'P1', type: 'number', step: '0.01', req: 1 }, { k: 'PROB_P2', label: 'P2', type: 'number', step: '0.01', req: 1 }, { k: 'PROB_P3', label: 'P3', type: 'number', step: '0.01', req: 1 },
             { section: 'Bobot skor produktivitas PIC (total 100%)' }, { k: 'BOBOT_KEPATUHAN', label: 'Kepatuhan rencana (%)', type: 'number', req: 1 }, { k: 'BOBOT_CAKUPAN', label: 'Cakupan target (%)', type: 'number', req: 1 }, { k: 'BOBOT_PIPELINE', label: 'Rasio realisasi pipeline (%)', type: 'number', req: 1 }, { k: 'BOBOT_CAPAIAN', label: 'Capaian recoveries vs target unit (%)', type: 'number', req: 1 },
             { section: 'Lapangan & pengingat' }, { k: 'AMBANG_GPS_M', label: 'Ambang jarak GPS (meter)', type: 'number', req: 1 }, { k: 'TOLERANSI_FOTO_HARI', label: 'Toleransi tanggal foto (hari)', type: 'number', req: 1 }, { k: 'JAM_REMINDER_H1', label: 'Jam reminder H-1 (WIB)', type: 'time', req: 1 }, { k: 'JAM_REMINDER_H', label: 'Jam reminder Hari H (WIB)', type: 'time', req: 1 }, { k: 'JAM_PIPELINE', label: 'Jam notifikasi pipeline jatuh tempo', type: 'time', req: 1 }, { k: 'BATAS_EDIT_HARIAN', label: 'Batas ubah input harian (hari)', type: 'number', req: 1 },
-            { section: 'Mode TV & approval' }, { k: 'DURASI_SLIDE_DETIK', label: 'Durasi slide TV (detik)', type: 'number', req: 1 }, { k: 'REFRESH_TV_MENIT', label: 'Pembaruan data TV (menit)', type: 'number', req: 1 }, { k: 'APPROVAL_PENGGANTI', label: 'Approval pengganti KP (> 2 hari kerja)', type: 'select', req: 1, opts: [['TIDAK', 'Nonaktif'], ['YA', 'Aktif']] }], v);
+            { section: 'Mode TV & approval' }, { k: 'DURASI_SLIDE_DETIK', label: 'Durasi slide TV (detik)', type: 'number', req: 1 }, { k: 'REFRESH_TV_MENIT', label: 'Pembaruan data TV (menit)', type: 'number', req: 1 }, { k: 'APPROVAL_PENGGANTI', label: 'Approval pengganti KP (> 2 hari kerja)', type: 'select', req: 1, opts: [['TIDAK', 'Nonaktif'], ['YA', 'Aktif']] },
+            { section: 'Kecepatan server' }, { k: 'HANGATKAN_SERVER', label: 'Pemicu berkala server', type: 'select', req: 1, opts: [['Aktif', 'Tiap 1 menit — disarankan'], ['Nonaktif', 'Tiap 15 menit — hemat kuota']], help: 'Mengirim sisa antrean WhatsApp dan menyiapkan ulang cache server setelah data berubah, agar halaman yang dibuka berikutnya tetap cepat. Memakai ±10–15 menit waktu pemicu per hari dari kuota Google.' }], Object.assign({ HANGATKAN_SERVER: 'Aktif' }, v));
           box.innerHTML = ''; box.appendChild(f.el); box.insertAdjacentHTML('beforeend', '<div class="row mt" style="justify-content:flex-end"><button class="btn pri" id="sv">Simpan Pengaturan</button></div>');
           $('#sv', box).onclick = async (e) => { if (!f.validate()) return; A.sibuk(e.currentTarget, true); try { const vals = f.values(); await act('config.simpan', { nilai: vals }); C0 = null; Object.assign(A.boot.cfg, vals); toast('Pengaturan tersimpan.', 'good'); } catch (er) { errForm(f, er); } finally { A.sibuk(e.currentTarget, false); } };
         }
@@ -508,7 +509,7 @@
   };
   function tabUser(box) {
     const st = { q: '', role: '' };
-    const muat = () => get('user.list', {}, { fresh: true }).then((l) => {
+    const muat = () => get('user.list', {}, { ttl: 30 }).then((l) => {
       const rows = l.filter((u) => (!st.role || u.role === st.role) && (!st.q || (u.username + ' ' + u.nama + ' ' + u.unitNama).toLowerCase().indexOf(st.q.toLowerCase()) > -1));
       $('#ul', box).innerHTML = '<div class="small muted" style="padding:8px 16px">' + rows.length + ' pengguna · ' + l.filter((u) => u.online).length + ' online · ' + l.filter((u) => !u.last).length + ' belum pernah login</div>' + tabel([{ l: 'Pengguna', f: (u) => '<span class="t-main">' + esc(u.nama) + '</span><div class="t-sub">' + esc(u.username) + '</div>' }, { l: 'Peran / Unit', f: (u) => pill(u.role, u.role === 'KP' ? 'navy' : u.role === 'RO' ? 'info' : 'kur') + ' ' + esc(u.unitNama || u.unit) }, { l: 'WhatsApp', k: 'wa' },
         { l: 'Status', f: (u) => pill(u.status, String(u.status).toLowerCase() === 'aktif' ? 'good' : 'bad') + (u.online ? ' ' + pill('online', 'good') : '') + (u.wajibGanti ? ' ' + pill('wajib ganti sandi', 'warn') : '') }, { l: 'Terakhir login', f: (u) => (u.last ? A.waktu(u.last) + ' · ' + u.nLogin + '×' : '<span class="muted">belum pernah</span>') },
@@ -593,4 +594,12 @@
       $('[data-ok]', m.el).onclick = async (ev) => { if (!f.validate()) return; A.sibuk(ev.currentTarget, true); try { await act('master.simpan', { tabel: t, row: f.values(), kunciLama: b ? row[d.kunci] : '' }); m.close(); toast('Tersimpan. Pengguna lain melihat perubahan saat memuat ulang.', 'good'); tabMaster(box, t); } catch (er) { errForm(f, er); A.sibuk(ev.currentTarget, false); } };
     };
   }
+
+  // kunci data halaman (sama persis dengan yang diminta saat dibuka) → diambil lebih dulu saat senggang agar menu langsung tampil
+  A.pages.feedback.muat = () => [['feedback.list', {}]];
+  A.pages.dokumen.muat = () => [['dok.list', { q: '', semua: false }]];
+  A.pages.leaderboard.muat = () => [['lb.get', { program: '', level: A.boot.me.role === 'RO' ? 'RO' : 'BO' }]];
+  A.pages.impor.muat = () => [['tutupbuku.status', { tahun: new Date().getFullYear() }]];
+  A.pages.pengaturan.muat = () => [['config.get', {}]];
+  A.pages.admin.muat = () => [['user.list', {}]];
 })();

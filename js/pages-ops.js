@@ -77,6 +77,7 @@
         let rows = d.rows.filter((r) => !st.status || r.Status_Jadwal === st.status); rowsTerakhir = rows;
         if (st.view === 'kalender') { $('#isi', el).innerHTML = '<div class="card" style="overflow:hidden">' + kalender(rows, rentang(), st.bulan) + '</div>'; return; }
         $('#isi', el).innerHTML = rows.length ? '<div class="items">' + rows.map(kartuJadwal).join('') + '</div>' : '<div class="card pad">' + kosong('Belum ada jadwal pada periode ini', isBO() ? 'Rencana yang Anda buat akan diajukan ke RO.' : 'Kegiatan yang Anda tambahkan langsung tercatat tanpa approval.', '<a class="btn pri" href="#/jadwal/baru">' + ic('plus', 'sm') + lblBuat() + '</a>') + '</div>';
+        A.detailSenggang($('#isi', el), 6);
       };
       $('#isi', el).onclick = (e) => { const c = e.target.closest('[data-jd]'); if (c && !e.target.closest('a')) detailJadwal(c.dataset.jd, rowsTerakhir.filter((r) => r.ID_Jadwal === c.dataset.jd)[0]); };
       const muat = (lokal) => { const r = rentang(); swr('jadwal.list', { dari: r.dari, sampai: r.sampai, ro: st.ro, bo: st.bo, urut: 'lama', per: 500 }, (d) => { if (aktif()) tulis(d); }).catch((e) => { if (aktif()) $('#isi', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; }); };
@@ -105,8 +106,9 @@
   }
   async function detailJadwal(id, cache) {
     const m = modal({ title: 'Detail Jadwal', size: 'wide', body: skel(6), foot: '' });
-    try {
-      const d = await get('jadwal.get', { id }, { ttl: 10, solo: true }), j = d.jadwal, re = d.realisasi, me = A.boot.me;
+    /* sementara = digambar seketika dari baris daftar (cache) selagi detail lengkap diambil; tombol aksi muncul setelah data lengkap tiba */
+    const gambar = (d, sementara) => {
+      const j = d.jadwal, re = d.realisasi, me = A.boot.me;
       const bisaEdit = milik(j) && (langsung() ? ['Planned', 'Rescheduled', 'Approved'].indexOf(j.Status_Jadwal) > -1 : ['Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1 && j.Status_Approval !== 'Disetujui');
       m.body.innerHTML = '<div class="tags">' + stPill(j.Status_Jadwal) + (unitNonBO(j) ? pill('Kegiatan ' + unitNonBO(j) + ' · tanpa approval', 'navy') : pill('Approval: ' + j.Status_Approval, j.Status_Approval === 'Disetujui' ? 'good' : j.Status_Approval === 'Dikembalikan' ? 'bad' : 'warn')) + katPill(j.Produk_Code) + (j.Dibatalkan_KP ? pill('Dibatalkan KP: ' + j.Dibatalkan_KP, 'bad') : '') + '</div>' +
         '<h2 class="mt-s">' + esc(j.Nama_Debitur) + ' <span class="muted small">' + esc(j.Nomor_CL) + '</span></h2><div class="kv mt">' +
@@ -122,6 +124,8 @@
             .concat(d.rekon.Mitra_Bank ? [['Data mitra', d.rekon.Mitra_Bank + ' · ' + (d.rekon.Periode_Data || '') + ' · ' + (d.rekon.Status_Rekon || '')], ['Selisih', rp(d.rekon.Selisih_Nominal) + ' · ' + d.rekon.Selisih_Debitur + ' debitur']] : [])
             .map((x) => '<div><div class="k">' + x[0] + '</div><div class="v">' + esc(x[1]) + '</div></div>').join('') + '</div>' +
           String(d.rekon.Dokumen_BA || d.rekon.PDF_BA || '').split(',').filter(String).map((f, i) => '<button class="btn sm mt" data-file="' + esc(f.trim()) + '">' + ic('doc', 'sm') + 'Berita Acara ' + (i + 1) + '</button> ').join('') + '</div>' : '');
+      m.el.toggleAttribute('data-sementara', !!sementara);
+      if (sementara) { if (j.Status_Jadwal === 'Completed') m.body.insertAdjacentHTML('beforeend', '<h3 class="mt">Realisasi</h3>' + skel(2)); m.foot.innerHTML = '<button class="btn" data-x>Tutup</button>'; return; }
       const f = [];
       if (bisaEdit) f.push('<button class="btn" data-a="edit">' + ic('edit', 'sm') + 'Ubah</button>');
       if (milik(j) && ['Approved', 'Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1) f.push('<button class="btn" data-a="resch">' + ic('cal', 'sm') + 'Ubah Tanggal</button>', '<button class="btn danger" data-a="batal">Batalkan</button>');
@@ -144,9 +148,15 @@
         if (b.dataset.a === 'catat') { m.close(); A.kirimCatatan && A.kirimCatatan({ refJenis: 'jadwal', refId: j.ID_Jadwal, unit: j.Kode_Unit, pic: j.Username_PIC, judul: 'Jadwal ' + j.Nama_Debitur }); }
         if (b.dataset.a === 'invalid') { const al = await A.mintaTeks('Tandai data tidak valid', 'Alasan (memengaruhi kelayakan reward)', true, 'Tandai'); if (al === null) return; try { await act('data.batalkan', { jenis: 'jadwal', id: j.ID_Jadwal, alasan: al }); toast('Ditandai tidak valid.', 'good'); m.close(); A.route(); } catch (er) { toast(er.message, 'bad'); } }
       };
-    } catch (e) { m.body.innerHTML = kosong('Gagal memuat', esc(e.message)); }
+    };
+    const c0 = A.Cache.get(A.Cache.k('jadwal.get', { id }));
+    if (cache && !(c0 && c0.ep === A.Cache.epoch)) { try { gambar({ jadwal: cache }, true); } catch (e) { } }
+    try { gambar(await get('jadwal.get', { id }, { ttl: 30, solo: true }), false); }
+    catch (e) { m.body.innerHTML = kosong('Gagal memuat', esc(e.message)); }
   }
   A.detailJadwal = detailJadwal;
+  A.daftarDetail('[data-jd]', (t) => ['jadwal.get', { id: t.dataset.jd }]);
+  A.daftarDetail('.pl-tabel tr[data-id]', (t) => ['pipeline.get', { id: t.dataset.id }]);
   function formJadwal(el, j) {
     const me = A.boot.me, pics = (A.boot.pics || []).filter((p) => p.unit === me.unit);
     el.innerHTML = '<div class="page-h"><div><a href="#/jadwal" class="small">' + ic('cl', 'sm') + ' Jadwal Kegiatan</a><h1>' + (langsung() ? (j ? 'Ubah Kegiatan' : 'Tambah Kegiatan') : (j ? 'Ubah Rencana Kunjungan' : 'Buat Rencana Kunjungan')) + '</h1><p>' + (langsung() ? 'Kegiatan ' + (me.role === 'RO' ? 'RO' : 'Kantor Pusat') + ' dicatat langsung tanpa approval dan dapat direalisasi pada harinya. Reminder H-1 dan Hari H tetap berjalan.' : 'Rencana diajukan ke RO. Reminder H-1 dan Hari H berjalan setelah disetujui.') + '</p></div></div><div class="card"><div class="card-b" id="fbox"></div><div class="savebar"><a class="btn" href="#/jadwal">Batal</a><button class="btn pri" id="simpan">' + ic(langsung() ? 'check' : 'send', 'sm') + (langsung() ? 'Simpan Kegiatan' : 'Simpan & Ajukan ke RO') + '</button></div></div>';
@@ -386,8 +396,9 @@
           '<div class="card metric"><span class="lab">Total realisasi</span><div class="big">' + M(r.realisasi) + '</div><div class="sub">Rasio ' + pct(r.nilai ? r.realisasi / r.nilai : null) + '</div></div><div class="card metric"><span class="lab">Per prioritas</span><div class="row mt-s">' + ['P1', 'P2', 'P3'].map((p) => pill(p + ': ' + ((r.perPrioritas[p] || {}).n || 0), p.toLowerCase())).join('') + '</div></div>';
         $('#isi', el).innerHTML = tabel([{ l: 'Pipeline', f: (p) => '<span class="t-main">' + esc(p.Nama_Debitur) + '</span><div class="t-sub">' + esc(p.Nomor_Pipeline) + ' · CL ' + esc(p.Nomor_CL) + '</div>' }, { l: 'Unit / PIC', f: (p) => esc(A.unitNama(p.Kode_Unit)) + '<div class="t-sub">' + esc(p.Nama_PIC) + '</div>' }, { l: 'Prioritas', f: (p) => pill(p.Prioritas, p.Prioritas.toLowerCase()) },
           { l: 'Status', f: (p) => stPill(p.Status_Pipeline) + (p.Status_Approval !== 'Disetujui' ? ' ' + pill(p.Status_Approval, p.Status_Approval === 'Dikembalikan' ? 'bad' : 'warn') : '') + (p.Perlu_Tindak_Lanjut === 'YA' ? ' ' + pill('TL ' + p.umur + ' hr', 'bad') : '') }, { l: 'Nilai', n: 1, f: (p) => M(p.Nilai_Pipeline, 2) }, { l: 'Weighted', n: 1, f: (p) => M(p.Weighted_Pipeline, 2) }, { l: 'Realisasi', n: 1, f: (p) => M(p.Total_Realisasi, 2) }, { l: 'Target', f: (p) => tgl(p.Target_Tgl_Realisasi, false) }],
-          d.rows, { klik: true, kosong: 'Belum ada pipeline', kosongAksi: isBO() ? '<a class="btn pri" href="#/pipeline/baru">' + ic('plus', 'sm') + 'Pipeline baru</a>' : '' }) + A.pager(d.total, st.hal, 50, (h) => { st.hal = h; simpan(); muat(); });
+          d.rows, { klik: true, kelas: 'pl-tabel', idBaris: (x) => x.Nomor_Pipeline, kosong: 'Belum ada pipeline', kosongAksi: isBO() ? '<a class="btn pri" href="#/pipeline/baru">' + ic('plus', 'sm') + 'Pipeline baru</a>' : '' }) + A.pager(d.total, st.hal, 50, (h) => { st.hal = h; simpan(); muat(); });
         $$('tr[data-i]', el).forEach((tr) => (tr.onclick = () => (location.hash = '#/pipeline/' + d.rows[+tr.dataset.i].Nomor_Pipeline)));
+        A.detailSenggang(el, 5);
       }).catch((e) => { if (aktif()) $('#isi', el).innerHTML = kosong('Gagal memuat', esc(e.message)); });
       muat();
     }
@@ -432,7 +443,7 @@
   }
   async function detailPipeline(el, nomor, aktif) {
     el.innerHTML = skel(8);
-    let d; try { d = await get('pipeline.get', { id: nomor }, { ttl: 5, solo: true }); } catch (e) { el.innerHTML = '<div class="card pad">' + kosong('Pipeline tidak dapat dibuka', esc(e.message), '<a class="btn" href="#/pipeline">Kembali</a>') + '</div>'; return; }
+    let d; try { d = await get('pipeline.get', { id: nomor }, { ttl: 30, solo: true }); } catch (e) { el.innerHTML = '<div class="card pad">' + kosong('Pipeline tidak dapat dibuka', esc(e.message), '<a class="btn" href="#/pipeline">Kembali</a>') + '</div>'; return; }
     if (!aktif()) return;
     const p = d.pipeline, me = A.boot.me, selesai = ['Realized', 'Failed'].indexOf(p.Status_Pipeline) > -1, prog = num(p.Nilai_Pipeline) ? num(p.Total_Realisasi) / num(p.Nilai_Pipeline) : 0;
     el.innerHTML = '<div class="page-h"><div><a href="#/pipeline" class="small">' + ic('cl', 'sm') + ' Pipeline Recoveries</a><div class="row"><h1>' + esc(p.Nama_Debitur) + '</h1>' + pill(p.Prioritas, p.Prioritas.toLowerCase()) + stPill(p.Status_Pipeline) + pill('Approval: ' + p.Status_Approval, p.Status_Approval === 'Disetujui' ? 'good' : p.Status_Approval === 'Dikembalikan' ? 'bad' : 'warn') + (p.Perlu_Tindak_Lanjut === 'YA' ? pill('Perlu tindak lanjut', 'bad') : '') + '</div><p class="num">' + esc(p.Nomor_Pipeline) + ' · CL ' + esc(p.Nomor_CL) + ' · ' + esc(A.unitNama(p.Kode_Unit)) + ' · ' + esc(p.Nama_PIC) + '</p></div><div class="acts">' +
