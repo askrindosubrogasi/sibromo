@@ -545,3 +545,29 @@ td.rk-tl { min-width: 180px; max-width: 300px; } td.rk-deb { min-width: 140px; }
 .rk-pil button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
 :root[data-theme="dark"] .rk-pil button.on { background: var(--orange); border-color: var(--orange); color: #0D2C51; }
 @media (max-width: 767px) { .rk-kpi .big { font-size: 19px; white-space: normal; } .rk-kpi-ik { width: 30px; height: 30px; } .rk-kpi { padding: 14px; } td.rk-tl, td.rk-deb, td.rk-unit { min-width: 0; max-width: none; } .rk-tl-isi { text-align: left; } .rk-kepala { grid-template-columns: auto minmax(0, 1fr); } .rk-kepala .rk-st { grid-column: 1 / -1; } }
+
+/* ================= Tutup buku bulanan (Impor Data, KP) */
+.tb-card { padding: 18px 20px; margin-bottom: 16px; }
+.tb-kepala { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.tb-kepala h3 { margin: 0 0 4px; } .tb-kepala p { margin: 0; max-width: 78ch; line-height: 1.5; } .tb-kepala select { width: auto; flex: none; }
+.tb-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.tb-bln { display: grid; gap: 6px; align-content: start; min-height: 104px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.tb-bln:hover:not(:disabled) { border-color: var(--navy); box-shadow: 0 0 0 3px var(--navy-bg); }
+.tb-bln:disabled { cursor: default; opacity: .55; }
+.tb-nm { font: 700 15px var(--f-h); }
+.tb-st { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; } .tb-st .i { width: 14px; height: 14px; }
+.tb-v { display: grid; gap: 1px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; } .tb-v b { color: var(--text); }
+.tb-bln.tutup { background: var(--navy-bg); border-color: color-mix(in srgb, var(--navy) 40%, var(--border)); } .tb-bln.tutup .tb-st { color: var(--navy); }
+:root[data-theme="dark"] .tb-bln.tutup .tb-st { color: #AFC6EE; }
+.tb-bln.resmi .tb-st { color: var(--good); } .tb-bln.resmi { border-color: color-mix(in srgb, var(--good) 35%, var(--border)); }
+.tb-bln.sementara .tb-st { color: var(--orange); } .tb-bln.kosong .tb-st, .tb-bln.depan .tb-st { color: var(--text-3); }
+.tb-alur { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tb-alur li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.tb-alur li > span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--text-3); }
+.tb-alur li.ok > span { background: var(--good-bg); color: var(--good); }
+.tb-aksi { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border); }
+.tb-aksi .btn { flex: none; }
+.tb-kunci { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-bottom: 14px; border-radius: var(--r-card); background: var(--navy-bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+.tb-kunci > .i { color: var(--navy); flex: none; margin-top: 2px; } :root[data-theme="dark"] .tb-kunci > .i { color: #AFC6EE; }
+@media (max-width: 1100px) { .tb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .tb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tb-kepala, .tb-aksi { flex-direction: column; align-items: stretch; } .tb-card { padding: 16px; } }

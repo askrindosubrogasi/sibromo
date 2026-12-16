@@ -285,10 +285,57 @@
     async render(el) {
       const st = { jenis: 'REAL_GAB', tahun: A.boot.tahunOperasional || new Date().getFullYear() };
       el.innerHTML = '<div class="page-h"><div><h1>Pengaturan › Impor Data</h1><p>Unggah .xlsx: dibaca di browser, dikirim bertahap per 2.000 baris, divalidasi server, lalu pratinjau. Data jenis + periode yang sama diganti seluruhnya — aman diulang tanpa data ganda.</p></div><div class="acts"><button class="btn" data-a="tpl">' + ic('down', 'sm') + 'Template Target KUR per Bank</button></div></div>' +
+        '<div class="card tb-card"><div class="tb-kepala"><div><h3>Status data kinerja per bulan &amp; tutup buku</h3><p class="small muted">Bulan bertanda <b>Data resmi</b> sudah memakai laporan Divisi Akuntansi: input harian BO bulan itu tidak lagi dihitung di kinerja. Pilih bulan untuk membandingkan input BO dengan data resmi, lalu tutup buku agar input BO bulan itu terkunci.</p></div>' +
+        '<select class="inp" id="tbTh" aria-label="Tahun">' + [0, -1, 1].map((x) => { const y = (A.boot.tahunOperasional || new Date().getFullYear()) + x; return y; }).sort().map((y) => '<option' + (y === new Date().getFullYear() ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></div><div class="tb-grid" id="tbGrid">' + skel(2) + '</div></div>' +
         '<div class="grid g4 kpis" id="jen">' + JENIS.map((j) => '<div class="card kpi" data-j="' + j[0] + '" style="min-height:140px"><div class="top"><span class="ic bg-navy">' + ic(/TARGET/.test(j[0]) ? 'target' : 'db') + '</span></div><b>' + esc(j[1]) + '</b><div class="lab small">' + esc(j[2]) + '</div></div>').join('') + '</div>' +
         '<div class="card mt pad"><div class="row" style="align-items:flex-end"><div class="fld"><label>Tahun default (bila file tidak berkolom Tahun)</label><input class="inp num" id="th" value="' + st.tahun + '" style="width:120px"></div><label class="drop" style="flex:1">' + ic('up') + '<span id="fnm">Pilih berkas .xlsx</span><input type="file" id="fin" accept=".xlsx,.xls" hidden></label></div><div class="small muted mt-s">Kode lama Kolom produk boleh berisi kode (LC_SKBDN) atau nama (NON KUR - LC/SKBDN); SC_CB dibaca sebagai SB_CB. Baris bermasalah ditampilkan dan tidak disimpan.</div><div id="prog" class="mt"></div></div><div id="hasil" class="mt"></div>';
       const pilih = () => $$('[data-j]', el).forEach((c) => (c.style.borderColor = c.dataset.j === st.jenis ? 'var(--orange)' : ''));
       pilih();
+      const muatTB = () => A.swr('tutupbuku.status', { tahun: +$('#tbTh', el).value }, (d) => { if ($('#tbGrid', el)) gambarTB(d); }).catch((er) => { const g = $('#tbGrid', el); if (g) g.innerHTML = kosong('Status bulan tidak dapat dimuat', esc(er.message)); });
+      const gambarTB = (d) => {
+        $('#tbGrid', el).innerHTML = d.bulan.map((b) => {
+          const k = b.tutup ? 'tutup' : b.resmi ? 'resmi' : b.depan ? 'depan' : b.totalHarian ? 'sementara' : 'kosong';
+          const lab = { tutup: ic('lock', 'sm') + 'Tutup buku', resmi: ic('check', 'sm') + 'Data resmi', sementara: ic('clock', 'sm') + (b.berjalan ? 'Bulan berjalan' : 'Sementara (input BO)'), depan: 'Belum dimulai', kosong: 'Belum ada data' }[k];
+          return '<button type="button" class="tb-bln ' + k + '" data-p="' + b.periode + '"' + (b.depan ? ' disabled' : '') + '><span class="tb-nm">' + A.BULAN[b.bulan - 1] + '</span><span class="tb-st">' + lab + '</span>' +
+            '<span class="tb-v">' + (b.resmi ? 'Resmi <b>' + A.rpPendek(b.totalResmi) + '</b>' : '') + (b.totalHarian ? '<span>Input BO ' + A.rpPendek(b.totalHarian) + '</span>' : '') + '</span></button>';
+        }).join('');
+      };
+      $('#tbTh', el).onchange = muatTB;
+      $('#tbGrid', el).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) bukaBulan(b.dataset.p); };
+      const bukaBulan = async (p) => {
+        const m = A.modal({ title: A.ymLabel(p), size: 'wide', body: skel(5), foot: false });
+        let d, s; try { [d, s] = await Promise.all([A.get('tutupbuku.banding', { periode: p }, { fresh: true, solo: true }), A.get('tutupbuku.status', { tahun: +p.slice(0, 4) }, { fresh: true })]); } catch (er) { m.body.innerHTML = kosong('Tidak dapat dibuka', esc(er.message)); return; }
+        const b = s.bulan[+p.slice(5, 7) - 1], sel = d.total.resmi - d.total.harian, nama = A.ymLabel(p), tb = d.tutupBuku;
+        const tahap = (ok, judul, ket) => '<li class="' + (ok ? 'ok' : '') + '"><span>' + ic(ok ? 'check' : 'clock', 'sm') + '</span><div><b>' + judul + '</b><div class="small muted">' + ket + '</div></div></li>';
+        m.body.innerHTML = '<ol class="tb-alur">' +
+          tahap(b.totalHarian > 0, 'Input harian BO (sementara)', b.totalHarian ? A.rp(b.totalHarian) + ' dari BO selama ' + nama : 'Tidak ada input harian') +
+          tahap(b.resmi, 'Laporan resmi Divisi Akuntansi diimpor', b.resmi ? A.rp(b.totalResmi) + (b.diimporPada ? ' · diimpor ' + esc(A.waktu(b.diimporPada)) : '') + ' · kinerja ' + nama + ' memakai angka ini' : 'Belum diimpor: unggah berkas jenis <b>Realisasi</b> di bawah') +
+          tahap(b.tutup, 'Tutup buku', b.tutup ? 'Ditutup ' + esc(A.waktu(b.ditutupPada)) + ' oleh ' + esc(b.ditutupOleh) + ' · input & koreksi harian BO terkunci' : b.bisaTutup ? 'Siap ditutup' : b.berjalan ? 'Bulan berjalan belum dapat ditutup' : 'Menunggu data resmi') + '</ol>' +
+          (d.rows.length ? '<div class="grid g3 kpis mt"><div class="card metric"><span class="lab">Input harian BO</span><div class="big">' + A.rpPendek(d.total.harian) + '</div></div><div class="card metric"><span class="lab">Data resmi</span><div class="big">' + A.rpPendek(d.total.resmi) + '</div></div>' +
+            '<div class="card metric"><span class="lab">Selisih (resmi − input)</span><div class="big ' + (sel ? (sel > 0 ? 'good' : 'bad') : '') + '">' + (sel > 0 ? '+' : '') + A.rpPendek(sel) + '</div><div class="sub">Akurasi input ' + (d.total.resmi ? A.pct(d.total.harian / d.total.resmi) : '–') + '</div></div></div>' +
+            '<div class="row between mt"><h3 style="margin:0">Perbandingan per unit</h3><button class="btn sm" data-tb="xls">' + ic('down', 'sm') + 'Unduh Excel</button></div>' +
+            A.tabel([{ l: 'Unit', f: (r) => '<div><span class="t-main">' + esc(r.nama) + '</span><div class="t-sub">' + esc(r.ro || r.level) + '</div></div>' }, { l: 'Input harian BO', n: 1, f: (r) => A.rp(r.harian) }, { l: 'Data resmi', n: 1, f: (r) => (b.resmi ? A.rp(r.resmi) : '–') },
+              { l: 'Selisih', n: 1, f: (r) => (b.resmi ? '<b class="' + (r.selisih > 0 ? 'good' : r.selisih < 0 ? 'bad' : '') + '">' + (r.selisih > 0 ? '+' : '') + A.rp(r.selisih) + '</b>' : '–') }, { l: 'Akurasi', n: 1, f: (r) => (r.akurasi === null ? '–' : String(r.akurasi).replace('.', ',') + '%') }], d.rows, { maxH: 380 })
+            : kosong('Belum ada data bulan ini', 'Tidak ada input harian maupun data resmi untuk ' + nama + '.')) +
+          '<div class="tb-aksi mt">' + (b.tutup ? '<p class="small muted" style="margin:0">Data input BO tidak dihapus: tetap menjadi riwayat dan dasar nilai ketepatan input H+1 di Leaderboard, tetapi tidak dihitung di angka kinerja.</p><button class="btn" data-tb="buka">' + ic('undo', 'sm') + 'Buka kembali</button>'
+            : b.bisaTutup ? '<p class="small muted" style="margin:0">Setelah tutup buku, BO tidak dapat lagi menambah atau mengoreksi input harian ' + nama + '. Data resmi tetap dapat diimpor ulang bila Divisi Akuntansi merevisi laporan.</p><button class="btn pri" data-tb="tutup">' + ic('lock', 'sm') + 'Tutup buku ' + nama + '</button>'
+              : '<p class="small muted" style="margin:0">' + (b.resmi ? '' : 'Tutup buku tersedia setelah laporan resmi ' + nama + ' diimpor. ') + 'Selama belum ditutup, kinerja ' + nama + ' memakai ' + (b.resmi ? 'data resmi' : 'input harian BO (sementara)') + '.</p>') + '</div>';
+        m.body.addEventListener('click', async (e) => {
+          const x = e.target.closest('[data-tb]'); if (!x) return;
+          if (x.dataset.tb === 'xls') { const X = await A.Lib.xlsx(), wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.json_to_sheet(d.rows.map((r) => ({ Unit: r.nama, Kode: r.unit, RO: r.ro, 'Input Harian BO': r.harian, 'Data Resmi': r.resmi, Selisih: r.selisih, 'Akurasi (%)': r.akurasi }))), 'Perbandingan'); X.writeFile(wb, 'Perbandingan_Input_vs_Resmi_' + p + '.xlsx'); return; }
+          if (x.dataset.tb === 'tutup') {
+            if (!(await A.konfirmasi('Tutup buku ' + nama + '?', 'Kinerja ' + nama + ' memakai data resmi ' + A.rp(d.total.resmi) + '. Input dan koreksi harian BO bulan ini akan <b>dikunci</b> (data lama tetap tersimpan, tidak dihapus).', 'Tutup buku'))) return;
+            A.sibuk(x, true);
+            try { await A.act('tutupbuku.tutup', { periode: p }); toast(nama + ' ditutup.', 'good'); m.close(); muatTB(); } catch (er) { toast(er.message, 'bad', 6000); A.sibuk(x, false); }
+          }
+          if (x.dataset.tb === 'buka') {
+            const alasan = await A.mintaTeks('Buka kembali ' + nama, 'Alasan membuka kembali (BO dapat lagi mengoreksi input harian bulan ini)', true); if (!alasan) return;
+            A.sibuk(x, true);
+            try { await A.act('tutupbuku.buka', { periode: p, alasan }); toast(nama + ' dibuka kembali.', 'good'); m.close(); muatTB(); } catch (er) { toast(er.message, 'bad', 6000); A.sibuk(x, false); }
+          }
+        });
+      };
+      muatTB();
       el.onclick = async (e) => {
         const j = e.target.closest('[data-j]'); if (j) { st.jenis = j.dataset.j; pilih(); return; }
         if (e.target.closest('[data-a="tpl"]')) { const X = await A.Lib.xlsx(), bos = (A.boot.units || []).filter((u) => u.Level === 'BO'), banks = (A.boot.produk || []).filter((p) => /^KUR_/.test(p.Produk_Code)); const aoa = [['BO_Code', 'Nama_BO', 'Produk_Code', 'Tahun'].concat(A.BLN)]; bos.forEach((u) => banks.forEach((b) => aoa.push([u.Kode_Unit, u.Nama_Singkat || u.Nama_Unit, b.Produk_Code, +$('#th', el).value].concat(Array(12).fill(''))))); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(aoa), 'Target_KUR_per_Bank'); X.writeFile(wb, 'Template_Upload_Target_KUR_per_Bank_' + $('#th', el).value + '.xlsx'); }
@@ -311,7 +358,7 @@
             tabel([{ l: 'Periode', k: 'periode' }, { l: 'Total (M)', n: 1, f: (x) => Mn(x.total, 2) }, { l: 'Total (Rp)', n: 1, f: (x) => A.ribu(x.total) }], pv.perBulan, { cards: false, maxH: 360 }) + (Object.keys(pv.konversi).length ? '<p class="small">Konversi kode: ' + Object.keys(pv.konversi).map((k) => esc(k) + ' (' + pv.konversi[k] + ')').join(', ') + '</p>' : '') + '</div><div>' +
             (pv.masalah.length ? tabel([{ l: 'Baris', k: 'baris' }, { l: 'Isi', k: 'isi' }, { l: 'Masalah', f: (x) => '<span class="bad">' + esc(x.alasan) + '</span>' }], pv.masalah, { cards: false, maxH: 360 }) : kosong('Tidak ada baris bermasalah')) + '</div></div>' +
             '<div class="savebar" style="position:static"><span class="small muted" style="margin-right:auto">Menyimpan akan mengganti data jenis ini untuk periode yang sama.</span><button class="btn pri" id="simpanImp"' + (pv.siapSimpan ? '' : ' disabled') + '>' + ic('check', 'sm') + 'Simpan ' + pv.barisRingkas + ' baris</button></div></div>';
-          $('#simpanImp', el).onclick = async (ev) => { A.sibuk(ev.currentTarget, true); try { const s = await A.act('impor.simpan', { job }); toast(s.disimpan + ' baris tersimpan' + (s.diganti ? ', ' + s.diganti + ' baris lama diganti' : '') + '.', 'good', 5000); hs.innerHTML = '<div class="card pad">' + kosong('Impor selesai', s.disimpan + ' baris tersimpan. Dashboard & Mode TV memakai data baru.') + '</div>'; } catch (er) { toast(er.message, 'bad'); A.sibuk(ev.currentTarget, false); } };
+          $('#simpanImp', el).onclick = async (ev) => { A.sibuk(ev.currentTarget, true); try { const s = await A.act('impor.simpan', { job }); toast(s.disimpan + ' baris tersimpan' + (s.diganti ? ', ' + s.diganti + ' baris lama diganti' : '') + '.', 'good', 5000); muatTB(); hs.innerHTML = '<div class="card pad">' + kosong('Impor selesai', s.disimpan + ' baris tersimpan. Dashboard & Mode TV memakai data baru.') + '</div>'; } catch (er) { toast(er.message, 'bad'); A.sibuk(ev.currentTarget, false); } };
         } catch (er) { pr.innerHTML = '<div class="bad">' + esc(er.message) + '</div>'; }
       };
     }

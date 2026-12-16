@@ -329,6 +329,10 @@
           '<div class="card"><div class="card-h"><h3><span style="border-left:4px solid var(--kur);padding-left:8px">Produk KUR (' + kur.length + ' Bank)</span></h3>' + pill('Total otomatis', 'kur') + '</div><div class="card-b stack" style="gap:8px" id="kurL">' + kur.map(baris).join('') + '</div>' +
           '<div class="card-h" style="border-top:1px solid var(--border)"><h3><span style="border-left:4px solid var(--non);padding-left:8px">Produk NON KUR (' + non.length + ' Produk)</span></h3>' + pill('Total otomatis', 'non') + '</div><div class="card-b stack" style="gap:8px" id="nonL">' + non.map(baris).join('') + '</div>' +
           '<div class="savebar">' + (d.bisaPenerimaan ? '' : '<span class="small warn" style="margin-right:auto">Lewat ' + d.batasHari + ' hari: hanya Koreksi.</span>') + '<button class="btn pri" id="simpan"' + (d.bisaPenerimaan ? '' : ' disabled') + '>' + ic('check', 'sm') + 'Simpan Recoveries</button></div></div></div>';
+        if (d.tutupBuku) {   // bulan sudah tutup buku: data resmi Divisi Akuntansi menggantikan input harian
+          $('#isi', el).insertAdjacentHTML('afterbegin', '<div class="tb-kunci">' + ic('lock') + '<div><b>' + esc(A.ymLabel(d.tutupBuku.periode)) + ' sudah tutup buku.</b> Kinerja bulan ini memakai laporan resmi Divisi Akuntansi, sehingga input dan koreksi harian bulan ini dikunci. Data yang sudah Anda isi tetap tersimpan sebagai riwayat dan nilai ketepatan input.</div></div>');
+          $$('#simpan, #btnNihil, #btnKor, [data-nom], [data-deb]', el).forEach((x) => { x.disabled = true; if ('readOnly' in x) x.readOnly = true; });
+        }
         const hitung = () => {
           let k = 0, n = 0;
           $$('[data-p]', el).forEach((r) => { const v = num($('[data-nom]', r).value); if (kur.some((p) => p.Produk_Code === r.dataset.p)) k += v; else n += v; });

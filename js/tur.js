@@ -90,7 +90,7 @@
     { id: 'recoveries', menu: 'recoveries', peran: 'BO', ikon: 'money', judul: 'Input Recoveries Harian',
       ringkas: 'Mencatat penerimaan harian per bank KUR dan per produk NON KUR (maks. H+1).',
       langkah: ['Pilih **tanggal** (hari ini, atau kemarin selama masih dalam batas H+1).', 'Isi **nominal** dan **jumlah debitur** pada baris bank KUR dan produk NON KUR yang ada penerimaannya. Total KUR terhitung otomatis.', 'Tekan **Simpan Recoveries**.', 'Bila hari itu tidak ada penerimaan, tekan **Catat Nihil** (tetap dihitung tepat waktu).', 'Lewat batas waktu, hanya **Tambah Koreksi** yang bisa dipakai.'],
-      tips: ['Input harian dipakai Dashboard Kinerja untuk bulan berjalan sampai data resmi diimpor KP.', 'Ketepatan input harian ikut dinilai di Leaderboard.'],
+      tips: ['Input harian dipakai Dashboard Kinerja untuk bulan berjalan sampai data resmi diimpor KP.', 'Setelah KP menutup buku suatu bulan, input dan koreksi harian bulan itu terkunci; data Anda tetap tersimpan.', 'Ketepatan input harian ikut dinilai di Leaderboard.'],
       tur: [{ sel: ['#tgl'], judul: 'Tanggal', isi: 'Pilih tanggal penerimaan (maks. H+1).' }, { sel: ['#kurL'], judul: 'KUR per bank', isi: 'Isi nominal & jumlah debitur per bank.' }, { sel: ['#nonL'], judul: 'NON KUR per produk', isi: 'Isi nominal & jumlah debitur per produk.' },
         { sel: ['#simpan'], judul: 'Simpan', isi: 'Simpan seluruh baris sekaligus.' }, { sel: ['#btnNihil', '#btnKor'], judul: 'Nihil & koreksi', isi: 'Catat Nihil bila tidak ada penerimaan; koreksi untuk tanggal yang sudah lewat.' }] },
 
@@ -120,10 +120,10 @@
       tur: [{ sel: ['#prog'], judul: 'Program', isi: 'Pilih program reward.' }, { sel: ['#lvl', '#kat'], judul: 'Level & kategori', isi: 'Peringkat RO atau BO per kategori.' }] },
 
     { id: 'impor', menu: 'impor', peran: 'KP', ikon: 'up', judul: 'Impor Data (realisasi & target)',
-      ringkas: 'Mengunggah file .xlsx realisasi resmi dan target; pratinjau sebelum disimpan, aman diulang.',
-      langkah: ['Pilih **jenis data** (mis. Realisasi Gabungan, KUR per Bank, Target) dan **tahun**.', 'Pilih file **.xlsx**. File dibaca di browser dan dikirim bertahap.', 'Periksa **pratinjau**: baris valid, baris bermasalah, dan konversi kode.', 'Tekan **Simpan**. Data jenis + periode yang sama diganti seluruhnya (tanpa data ganda).'],
-      tips: ['Kolom produk boleh berisi kode (LC_SKBDN) atau nama (NON KUR - LC/SKBDN).'],
-      tur: [{ sel: ['#jen'], judul: 'Jenis data', isi: 'Pilih jenis yang akan diimpor.' }, { sel: ['#fin', '#fnm'], judul: 'Pilih file', isi: 'File .xlsx sesuai templat.' }, { sel: ['#simpanImp', '#hasil'], judul: 'Pratinjau & simpan', isi: 'Periksa hasil validasi lalu simpan.' }] },
+      ringkas: 'Mengunggah laporan resmi Divisi Akuntansi dan target (.xlsx), lalu menutup buku tiap bulan agar input harian BO bulan itu terkunci.',
+      langkah: ['Pilih **jenis data** (mis. Realisasi Gabungan, KUR per Bank, Target) dan **tahun**.', 'Pilih file **.xlsx**. File dibaca di browser dan dikirim bertahap.', 'Periksa **pratinjau**: baris valid, baris bermasalah, dan konversi kode.', 'Tekan **Simpan**. Data jenis + periode yang sama diganti seluruhnya (tanpa data ganda). Sejak saat itu kinerja bulan tersebut memakai data resmi, bukan input harian BO.', 'Di **Status data kinerja per bulan**, tekan bulan yang baru diimpor: periksa perbandingan input harian BO vs data resmi per unit (bisa **Unduh Excel**).', 'Tekan **Tutup buku <bulan>**: input dan koreksi harian BO bulan itu terkunci. Data BO tidak dihapus (tetap riwayat & nilai ketepatan input di Leaderboard). Bila perlu, **Buka kembali** dengan alasan.'],
+      tips: ['Kolom produk boleh berisi kode (LC_SKBDN) atau nama (NON KUR - LC/SKBDN).', 'Revisi laporan dari Divisi Akuntansi cukup diimpor ulang untuk bulan yang sama, termasuk bulan yang sudah tutup buku.'],
+      tur: [{ sel: ['.tb-card'], judul: 'Status per bulan & tutup buku', isi: 'Hijau = data resmi, oranye = masih input harian BO, biru = sudah tutup buku. Tekan bulan untuk perbandingan dan tutup buku.' }, { sel: ['#jen'], judul: 'Jenis data', isi: 'Pilih jenis yang akan diimpor.' }, { sel: ['#fin', '#fnm'], judul: 'Pilih file', isi: 'File .xlsx sesuai templat.' }, { sel: ['#simpanImp', '#hasil'], judul: 'Pratinjau & simpan', isi: 'Periksa hasil validasi lalu simpan.' }] },
 
     { id: 'feedback', menu: 'feedback', peran: 'KP RO BO', ikon: 'msg', judul: 'Catatan & Feedback',
       ringkas: { BO: 'Membaca dan membalas catatan dari RO/KP.', ALL: 'Mengirim catatan evaluasi ke RO, BO, atau PIC; bisa dikaitkan ke jadwal, pipeline, atau anggaran.' },
