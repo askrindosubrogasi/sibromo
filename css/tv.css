@@ -61,4 +61,24 @@ body.tv { background: #070b14; display: grid; place-items: center; font-family: 
 .tvmap-info { position: absolute; top: 12px; right: 12px; z-index: 500; max-width: 420px; padding: 10px 14px; border-radius: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); font-size: 15px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 :root[data-theme="light"] .leaflet-container { background: #dbe4f2 !important; }
 .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-@media (prefers-reduced-motion: reduce) { .rk-row, .tbar > i { animation: none !important; } .slide { transition: none; } }
+/* slide 09: peringkat RO per kategori (KUR · NON KUR · Gabungan) */
+.ro3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ro3-k { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px 6px; }
+.ro3-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-2); }
+.ro3-h > b { font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; }
+.ro3-h > span { font-size: 12px; color: var(--text-2); white-space: nowrap; } .ro3-h > span b { font-family: var(--f-h); font-size: 14px; }
+.ro3-l { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); }
+.ro3-r { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; border-bottom: 1px solid var(--border); min-height: 0; overflow: hidden; animation: rkin .45s ease both; font-variant-numeric: tabular-nums; }
+.ro3-r:last-child { border-bottom: 0; }
+.ro3-r .n { font-family: var(--f-h); font-weight: 700; font-size: 13px; color: var(--text-3); align-self: start; padding-top: 2px; }
+.ro3-r .ki, .ro3-r .ka { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.ro3-r .ka { align-items: flex-end; text-align: right; }
+.ro3-r .nm { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ro3-r .ki span, .ro3-r .ka span { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ro3-r .ki span b, .ro3-r .ka span b { color: var(--text); }
+.ro3-r .pc { font-family: var(--f-h); font-size: 18px; line-height: 1.1; }
+.ro3-r .yy.up { color: var(--good); } .ro3-r .yy.down { color: var(--bad); }
+.ro3.padat .ro3-r .ki, .ro3.padat .ro3-r .ka { line-height: 1.12; }
+.ro3.padat .ro3-r .nm { font-size: 12.5px; } .ro3.padat .ro3-r .pc { font-size: 15.5px; line-height: 1.05; }
+.ro3.padat .ro3-r .ki span, .ro3.padat .ro3-r .ka span { font-size: 10px; } .ro3.padat .ro3-r .n { font-size: 12px; padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .rk-row, .ro3-r, .tbar > i { animation: none !important; } .slide { transition: none; } }

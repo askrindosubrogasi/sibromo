@@ -93,10 +93,32 @@
     return head('08', 'MtD per Produk', 'Target vs Realisasi Bulanan', '%capai setiap bulan untuk KUR dan 7 produk NON KUR (target putus-putus).') + '<div class="s-body"><div class="tg tg4" style="flex:1;grid-template-rows:1fr 1fr">' +
       d.nasional.mtd.map((x) => { const pc = x.T[p.M - 1] ? x.R[p.M - 1] / x.T[p.M - 1] : null; return '<div class="tc" style="padding:8px 10px;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between"><b>' + esc(x.nama) + '</b><b style="color:' + warna(pc) + '">' + P(pc) + '</b></div><div style="flex:1;min-height:0">' + Ch.garis({ labels: BLN, series: [{ name: 'T', data: x.T, color: 'var(--text-3)', dash: true, dots: false }, { name: 'R', data: x.R.map((v, i) => (i < p.M ? v : null)), color: x.kode === 'KUR' ? 'var(--kur)' : 'var(--non)', width: 2.2 }], h: 160, w: 300, padL: 34, anim: !reduce, maxLab: 6 }) + '</div><div class="sm">' + BLN[p.M - 1] + ': <b>' + M(x.R[p.M - 1]) + '</b> / ' + M(x.T[p.M - 1]) + '</div></div>'; }).join('') + '</div></div>';
   }
+  /* Slide 09: tiga peringkat Regional Office (KUR, NON KUR, Gabungan), masing-masing diurutkan menurut capaian seasonal.
+     Tiap baris: capaian seasonal (besar), realisasi/target seasonal, realisasi/target full year, capaian FY, YoY % dan selisih YoY. */
   function sRO(d) {
-    const ro = d.nasional.ro;
-    return head('09', 'Pencapaian per Regional Office', 'Peringkat ' + ro.length + ' Regional Office', 'Capaian seasonal KUR, NON KUR, dan Gabungan; Main Branch Office = BO Utama.') + '<div class="s-body"><div class="tc" style="flex:1;padding:8px 16px"><div class="rk-row" style="grid-template-columns:40px 1.3fr 1fr 1fr 1fr 110px;font-weight:700;color:var(--text-2);animation:none"><span>#</span><span>Regional Office</span><span>KUR</span><span>NON KUR</span><span>Gabungan</span><span style="text-align:right">Real. YtD</span></div>' +
-      ro.map((r, i) => '<div class="rk-row" style="grid-template-columns:40px 1.3fr 1fr 1fr 1fr 110px;padding:9px 10px;animation-delay:' + i * 0.07 + 's"><span class="n">' + (i + 1) + '</span><b>' + esc(r.nama) + '</b>' + ['KUR', 'NON', 'GAB'].map((k) => '<span><b style="color:' + warna(r.u[k].sea.pct) + '">' + P(r.u[k].sea.pct) + '</b>' + bar(r.u[k].sea.pct, KC[k]) + '</span>').join('') + '<span style="text-align:right;font-weight:700">' + M(r.u.GAB.sea.r) + '</span></div>').join('') + '</div></div>';
+    const ro = d.nasional.ro, p = d.periode, padat = ro.length > 8 ? ' padat' : '';
+    const urut = (k) => ro.slice().sort((a, b) => {
+      const x = a.u[k].sea.pct, y = b.u[k].sea.pct;
+      if (x === null && y === null) return (b.u[k].sea.r || 0) - (a.u[k].sea.r || 0);
+      if (x === null) return 1; if (y === null) return -1;
+      return y - x || (b.u[k].sea.r || 0) - (a.u[k].sea.r || 0);
+    });
+    const yoy = (y) => y.pct === null || y.pct === undefined ? '<span class="yy">YoY –</span>' : '<span class="yy ' + (y.pct >= 0 ? 'up' : 'down') + '">YoY ' + SG(y.pct) + ' · ' + SM(y.diff) + '</span>';
+    const baris = (r, i, k, kol) => {
+      const u = r.u[k];
+      return '<div class="ro3-r" style="animation-delay:' + (kol * 0.12 + i * 0.05).toFixed(2) + 's">' +
+        '<span class="n"' + (i < 3 && u.sea.pct !== null ? ' style="color:' + KC[k] + '"' : '') + '>#' + (i + 1) + '</span>' +
+        '<div class="ki"><b class="nm">' + esc(r.nama) + '</b>' +
+        '<span>Seasonal <b>' + fM(u.sea.r) + '</b> / ' + fM(u.sea.t) + '</span>' +
+        '<span>Full year <b>' + fM(u.fy.r) + '</b> / ' + fM(u.fy.t) + '</span></div>' +
+        '<div class="ka"><b class="pc" style="color:' + warna(u.sea.pct) + '">' + P(u.sea.pct) + '</b>' +
+        '<span>FY <b>' + P(u.fy.pct) + '</b></span>' + yoy(u.yoy) + '</div></div>';
+    };
+    const kartu = (k, kol) => '<div class="tc ro3-k"><div class="ro3-h"><b style="color:' + KC[k] + '">Peringkat ' + KN[k] + '</b><span>Nasional <b style="color:' + warna(d.nasional.u3[k].sea.pct) + '">' + P(d.nasional.u3[k].sea.pct) + '</b></span></div>' +
+      '<div class="ro3-l">' + urut(k).map((r, i) => baris(r, i, k, kol)).join('') + '</div></div>';
+    return head('09', 'Pencapaian per Regional Office', 'Peringkat ' + ro.length + ' Regional Office per Kategori',
+      'Angka besar = capaian seasonal ' + periodeTeks(p) + ' · realisasi / target dalam miliar Rp · FY = capaian terhadap target full year ' + p.y + ' · YoY = dibanding ' + periodeTeks({ M: p.M, y: p.y - 1 }) + '.') +
+      '<div class="s-body"><div class="ro3' + padat + '">' + ['KUR', 'NON', 'GAB'].map(kartu).join('') + '</div></div>';
   }
   function sBO1020(d) {
     return head('10', 'Pencapaian per Branch Office', '10 Terbaik & 10 Terendah', 'Berdasarkan capaian seasonal; tab berganti otomatis KUR → NON KUR → Gabungan.') + '<div class="s-body"><div style="display:flex;gap:8px" class="tabs10">' + ['GAB', 'KUR', 'NON'].map((k, i) => '<button class="tv-btn" data-tab="' + k + '" style="' + (i === 0 ? 'background:var(--orange);color:#fff;border-color:var(--orange)' : '') + '">' + KN[k] + '</button>').join('') + '</div><div class="tg tg2" style="flex:1" data-isi10></div></div>';
