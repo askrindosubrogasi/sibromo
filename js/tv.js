@@ -95,15 +95,18 @@
   }
   /* Slide 09: tiga peringkat Regional Office (KUR, NON KUR, Gabungan), masing-masing diurutkan menurut capaian seasonal.
      Tiap baris: capaian seasonal (besar), realisasi/target seasonal, realisasi/target full year, capaian FY, YoY % dan selisih YoY. */
+  /** Urutkan unit menurut capaian seasonal kategori k; unit tanpa target (capaian kosong) di bawah. */
+  const urutKat = (list, k) => list.slice().sort((a, b) => {
+    const x = a.u[k].sea.pct, y = b.u[k].sea.pct;
+    if (x === null && y === null) return (b.u[k].sea.r || 0) - (a.u[k].sea.r || 0);
+    if (x === null) return 1; if (y === null) return -1;
+    return y - x || (b.u[k].sea.r || 0) - (a.u[k].sea.r || 0);
+  });
+  const yoyTeks = (y) => y.pct === null || y.pct === undefined ? '<span class="yy">YoY –</span>' : '<span class="yy ' + (y.pct >= 0 ? 'up' : 'down') + '">YoY ' + SG(y.pct) + ' · ' + SM(y.diff) + '</span>';
+  const legenda = (p) => 'Angka besar = capaian seasonal ' + periodeTeks(p) + ' · realisasi / target dalam miliar Rp · FY = capaian terhadap target full year ' + p.y + ' · YoY = dibanding ' + periodeTeks({ M: p.M, y: p.y - 1 });
   function sRO(d) {
     const ro = d.nasional.ro, p = d.periode, padat = ro.length > 8 ? ' padat' : '';
-    const urut = (k) => ro.slice().sort((a, b) => {
-      const x = a.u[k].sea.pct, y = b.u[k].sea.pct;
-      if (x === null && y === null) return (b.u[k].sea.r || 0) - (a.u[k].sea.r || 0);
-      if (x === null) return 1; if (y === null) return -1;
-      return y - x || (b.u[k].sea.r || 0) - (a.u[k].sea.r || 0);
-    });
-    const yoy = (y) => y.pct === null || y.pct === undefined ? '<span class="yy">YoY –</span>' : '<span class="yy ' + (y.pct >= 0 ? 'up' : 'down') + '">YoY ' + SG(y.pct) + ' · ' + SM(y.diff) + '</span>';
+    const urut = (k) => urutKat(ro, k), yoy = yoyTeks;
     const baris = (r, i, k, kol) => {
       const u = r.u[k];
       return '<div class="ro3-r" style="animation-delay:' + (kol * 0.12 + i * 0.05).toFixed(2) + 's">' +
@@ -117,7 +120,7 @@
     const kartu = (k, kol) => '<div class="tc ro3-k"><div class="ro3-h"><b style="color:' + KC[k] + '">Peringkat ' + KN[k] + '</b><span>Nasional <b style="color:' + warna(d.nasional.u3[k].sea.pct) + '">' + P(d.nasional.u3[k].sea.pct) + '</b></span></div>' +
       '<div class="ro3-l">' + urut(k).map((r, i) => baris(r, i, k, kol)).join('') + '</div></div>';
     return head('09', 'Pencapaian per Regional Office', 'Peringkat ' + ro.length + ' Regional Office per Kategori',
-      'Angka besar = capaian seasonal ' + periodeTeks(p) + ' · realisasi / target dalam miliar Rp · FY = capaian terhadap target full year ' + p.y + ' · YoY = dibanding ' + periodeTeks({ M: p.M, y: p.y - 1 }) + '.') +
+      legenda(p) + '.') +
       '<div class="s-body"><div class="ro3' + padat + '">' + ['KUR', 'NON', 'GAB'].map(kartu).join('') + '</div></div>';
   }
   function sBO1020(d) {
@@ -129,12 +132,26 @@
     $('[data-isi10]', el).innerHTML = lst(top, '10 Terbaik · ' + KN[k], (i) => i + 1) + lst(bot, '10 Terendah · ' + KN[k], (i) => l.length - i);
     $$('.tabs10 button', el).forEach((b) => (b.style.cssText = b.dataset.tab === k ? 'background:var(--orange);color:#fff;border-color:var(--orange)' : ''));
   }
+  /* Slide 11: peringkat lengkap BO dengan tab KUR · NON KUR · Gabungan (bawaan Gabungan), daftar bergulir otomatis. */
+  const KAT_BO = ['KUR', 'NON', 'GAB'];
   function sBOFull(d) {
-    const l = d.nasional.bo.slice().sort((a, b) => (b.u.GAB.sea.pct || 0) - (a.u.GAB.sea.pct || 0));
-    return head('11', 'Peringkat Lengkap Branch Office', 'Seluruh ' + l.length + ' Branch Office', 'Diurutkan menurut capaian seasonal Gabungan; daftar bergulir otomatis.') + '<div class="s-body"><div class="tc scroller" style="padding:6px 14px"><div class="inner">' +
-      '<div class="rk-row" style="grid-template-columns:36px 1.4fr 1fr 90px 90px 90px 100px;font-weight:700;color:var(--text-2);animation:none"><span>#</span><span>Branch Office</span><span>Regional</span><span>KUR</span><span>NON KUR</span><span>Gabungan</span><span style="text-align:right">Real. YtD</span></div>' +
-      l.map((b, i) => '<div class="rk-row" style="grid-template-columns:36px 1.4fr 1fr 90px 90px 90px 100px;padding:5px 10px;animation:none"><span class="n">' + (i + 1) + '</span><b>' + esc(b.nama) + '</b><span class="sm">' + esc(b.roNama) + '</span>' + ['KUR', 'NON', 'GAB'].map((k) => '<b style="color:' + warna(b.u[k].sea.pct) + '">' + P(b.u[k].sea.pct) + '</b>').join('') + '<span style="text-align:right">' + M(b.u.GAB.sea.r) + '</span></div>').join('') + '</div></div></div>';
+    return head('11', 'Peringkat Lengkap Branch Office', 'Seluruh ' + d.nasional.bo.length + ' Branch Office', legenda(d.periode) + ' · daftar bergulir otomatis.') +
+      '<div class="s-body"><div class="bo11-t"><div class="bo11-tab" role="tablist">' + KAT_BO.map((k) => '<button class="tv-btn" role="tab" data-tabbo="' + k + '">' + KN[k] + '</button>').join('') + '</div><span class="bo11-nas"></span></div>' +
+      '<div class="tc scroller bo11" style="padding:8px 10px"><div class="inner" data-isibo></div></div></div>';
   }
+  function isiBO(el, d, k) {
+    const l = urutKat(d.nasional.bo, k), u3 = d.nasional.u3[k], adaT = l.filter((b) => b.u[k].sea.t).length;
+    $('[data-isibo]', el).innerHTML = l.map((b, i) => {
+      const u = b.u[k];
+      return '<div class="bo11-r"><span class="n"' + (i < 3 && u.sea.pct !== null ? ' style="color:' + KC[k] + '"' : '') + '>' + (i + 1) + '</span>' +
+        '<div class="ki"><b class="nm">' + esc(b.nama) + '</b><span>' + esc(b.roNama) + ' · Seasonal <b>' + fM(u.sea.r) + '</b> / ' + fM(u.sea.t) + ' · Full year <b>' + fM(u.fy.r) + '</b> / ' + fM(u.fy.t) + ' M</span></div>' +
+        '<div class="ka"><b class="pc" style="color:' + warna(u.sea.pct) + '">' + P(u.sea.pct) + '</b><span>FY <b>' + P(u.fy.pct) + '</b> · ' + yoyTeks(u.yoy) + '</span></div></div>';
+    }).join('');
+    $('.bo11-nas', el).innerHTML = 'Nasional ' + KN[k] + ' <b style="color:' + warna(u3.sea.pct) + '">' + P(u3.sea.pct) + '</b> · ' + adaT + ' BO bertarget';
+    $$('[data-tabbo]', el).forEach((t) => { const on = t.dataset.tabbo === k; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); t.style.cssText = on ? 'background:color-mix(in srgb, ' + KC[k] + ' 16%, var(--surface));color:' + KC[k] + ';border-color:' + KC[k] : ''; });
+    gulir(el);
+  }
+
   function sPeta() {
     return head('12', 'Peta Kinerja Branch Office', 'Sebaran Capaian Seasonal Branch Office', 'Ukuran gelembung = realisasi YtD, warna = capaian seasonal (hijau ≥100%, kuning 80–99%, merah <80%). Dapat diperbesar dan digeser.') + '<div class="s-body"><div class="tc" style="flex:1;padding:0;position:relative"><div class="tvmap" id="tvmap"></div><div style="position:absolute;left:12px;bottom:12px;z-index:500" class="tc sm"><span class="lg-dot" style="background:var(--good)"></span>≥ 100% <span class="lg-dot" style="background:var(--warn);margin-left:10px"></span>80–99% <span class="lg-dot" style="background:var(--bad);margin-left:10px"></span>&lt; 80% <span class="lg-dot" style="background:#94A3B8;margin-left:10px"></span>Belum ada target</div><div class="tvmap-info" id="tvmapInfo" hidden></div></div></div>';
   }
@@ -193,7 +210,7 @@
     sl.push({ n: 'MtD per Produk', f: () => sMtd(d) });
     sl.push({ n: 'Pencapaian per Regional Office', f: () => sRO(d) });
     sl.push({ n: 'Pencapaian per Branch Office', f: () => sBO1020(d), after: (el) => { isi10(el, d, 'GAB'); const ks = ['GAB', 'KUR', 'NON']; let i = 0; clearInterval(S.tabT); S.tabT = setInterval(() => { if (S.paused || S.hover) return; i = (i + 1) % 3; isi10(el, d, ks[i]); }, Math.max(3000, S.dur / 3)); el.querySelector('.tabs10').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) isi10(el, d, b.dataset.tab); }; } });
-    sl.push({ n: 'Peringkat Lengkap Branch Office', f: () => sBOFull(d), after: gulir });
+    sl.push({ n: 'Peringkat Lengkap Branch Office', kali: d.nasional.bo.length > 20 ? 2 : 1, f: () => sBOFull(d), after: (el) => { isiBO(el, d, 'GAB'); $('.bo11-tab', el).onclick = (e) => { const t = e.target.closest('[data-tabbo]'); if (t) isiBO(el, d, t.dataset.tabbo); }; } });
     sl.push({ n: 'Peta Kinerja Branch Office', f: () => sPeta(), after: (el) => petaInit(el, d) });
     sl.push({ n: 'Rincian per BO per RO', f: () => sTabelBO(d), after: gulir });
     if (d.leaderboard) sl.push({ n: 'Leaderboard & Reward', f: () => sLb(d) });
@@ -201,14 +218,17 @@
     if (d.akses) sl.push({ n: 'Monitoring Akses', lbl: d.unitLabel, f: () => sAkses(d), after: gulir });
     return sl;
   }
+  /** Durasi slide aktif: slide berdaftar panjang (peringkat lengkap BO) tampil 2× lebih lama agar sempat terbaca saat bergulir. */
+  const durNow = () => S.dur * ((S.slides[S.idx] || {}).kali || 1);
   function gulir(el) {
     $$('.scroller', el).forEach((sc) => {
+      const tok = (sc._gulir = (sc._gulir || 0) + 1);
       sc.scrollTop = 0;
       const diff = sc.scrollHeight - sc.clientHeight;
       if (diff <= 4 || reduce) return;
-      const durasi = Math.max(3000, S.dur - 3500); let jalan = 0, last = 0;
+      const durasi = Math.max(3000, durNow() - 3500); let jalan = 0, last = 0;
       const step = (t) => {
-        if (!sc.isConnected) return;
+        if (!sc.isConnected || sc._gulir !== tok) return;
         const dt = last ? t - last : 0; last = t;
         if (!S.paused && !S.hover) jalan += dt;
         const k = Math.max(0, Math.min(1, (jalan - 1500) / durasi));
@@ -240,8 +260,8 @@
   function labelUnit(sl) { const d = S.data || {}; $('#unitLbl').textContent = (sl && sl.lbl ? sl.lbl : 'Nasional') + (d.sumber === 'sementara' ? ' · data sementara' : ''); }
   function loop(t) {
     const dt = S.last ? t - S.last : 0; S.last = t;
-    if (!S.paused && !S.hover && S.slides.length) { S.el += dt; if (S.el >= S.dur) tampil(S.idx + 1); }
-    $('#prog').style.width = Math.min(100, S.el / S.dur * 100) + '%';
+    if (!S.paused && !S.hover && S.slides.length) { S.el += dt; if (S.el >= durNow()) tampil(S.idx + 1); }
+    $('#prog').style.width = Math.min(100, S.el / durNow() * 100) + '%';
     requestAnimationFrame(loop);
   }
   function jeda(v) { S.paused = v; $('#stage').classList.toggle('paused', S.paused || S.hover); $('#bPlay').innerHTML = S.paused ? '▶' : '❚❚'; }

@@ -81,4 +81,17 @@ body.tv { background: #070b14; display: grid; place-items: center; font-family: 
 .ro3.padat .ro3-r .ki, .ro3.padat .ro3-r .ka { line-height: 1.12; }
 .ro3.padat .ro3-r .nm { font-size: 12.5px; } .ro3.padat .ro3-r .pc { font-size: 15.5px; line-height: 1.05; }
 .ro3.padat .ro3-r .ki span, .ro3.padat .ro3-r .ka span { font-size: 10px; } .ro3.padat .ro3-r .n { font-size: 12px; padding-top: 0; }
+/* slide 11: peringkat lengkap BO per kategori */
+.bo11-t { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
+.bo11-tab { display: flex; gap: 8px; } .bo11-tab .tv-btn { height: 32px; padding: 0 16px; border-radius: 999px; }
+.bo11-nas { font-size: 13px; color: var(--text-2); white-space: nowrap; } .bo11-nas b { font-family: var(--f-h); font-size: 15px; }
+.bo11-r { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 4px 12px; margin-bottom: 5px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--surface) 70%, transparent); font-variant-numeric: tabular-nums; }
+.bo11-r .n { font-family: var(--f-h); font-weight: 700; font-size: 14px; color: var(--text-3); text-align: center; }
+.bo11-r .ki, .bo11-r .ka { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.bo11-r .ka { align-items: flex-end; text-align: right; }
+.bo11-r .nm { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bo11-r span { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bo11-r span b { color: var(--text); }
+.bo11-r .pc { font-family: var(--f-h); font-size: 17px; line-height: 1.1; }
+.bo11-r .yy.up { color: var(--good); } .bo11-r .yy.down { color: var(--bad); }
 @media (prefers-reduced-motion: reduce) { .rk-row, .ro3-r, .tbar > i { animation: none !important; } .slide { transition: none; } }
