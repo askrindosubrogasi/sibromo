@@ -133,7 +133,7 @@
     $$('.tabs10 button', el).forEach((b) => (b.style.cssText = b.dataset.tab === k ? 'background:var(--orange);color:#fff;border-color:var(--orange)' : ''));
   }
   /* Slide 11: peringkat lengkap BO dengan tab KUR · NON KUR · Gabungan (bawaan Gabungan), daftar bergulir otomatis. */
-  const KAT_BO = ['KUR', 'NON', 'GAB'];
+  const KAT_BO = ['GAB', 'KUR', 'NON'];            // urutan & gaya tab sama dengan slide 10
   function sBOFull(d) {
     return head('11', 'Peringkat Lengkap Branch Office', 'Seluruh ' + d.nasional.bo.length + ' Branch Office', legenda(d.periode) + ' · daftar bergulir otomatis.') +
       '<div class="s-body"><div class="bo11-t"><div class="bo11-tab" role="tablist">' + KAT_BO.map((k) => '<button class="tv-btn" role="tab" data-tabbo="' + k + '">' + KN[k] + '</button>').join('') + '</div><span class="bo11-nas"></span></div>' +
@@ -148,7 +148,7 @@
         '<div class="ka"><b class="pc" style="color:' + warna(u.sea.pct) + '">' + P(u.sea.pct) + '</b><span>FY <b>' + P(u.fy.pct) + '</b> · ' + yoyTeks(u.yoy) + '</span></div></div>';
     }).join('');
     $('.bo11-nas', el).innerHTML = 'Nasional ' + KN[k] + ' <b style="color:' + warna(u3.sea.pct) + '">' + P(u3.sea.pct) + '</b> · ' + adaT + ' BO bertarget';
-    $$('[data-tabbo]', el).forEach((t) => { const on = t.dataset.tabbo === k; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); t.style.cssText = on ? 'background:color-mix(in srgb, ' + KC[k] + ' 16%, var(--surface));color:' + KC[k] + ';border-color:' + KC[k] : ''; });
+    $$('[data-tabbo]', el).forEach((t) => { const on = t.dataset.tabbo === k; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); t.style.cssText = on ? 'background:var(--orange);color:#fff;border-color:var(--orange)' : ''; });
     gulir(el);
   }
 

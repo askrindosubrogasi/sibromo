@@ -571,3 +571,6 @@ td.rk-tl { min-width: 180px; max-width: 300px; } td.rk-deb { min-width: 140px; }
 .tb-kunci > .i { color: var(--navy); flex: none; margin-top: 2px; } :root[data-theme="dark"] .tb-kunci > .i { color: #AFC6EE; }
 @media (max-width: 1100px) { .tb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .tb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tb-kepala, .tb-aksi { flex-direction: column; align-items: stretch; } .tb-card { padding: 16px; } }
+
+/* Kelola pagu: baris anggaran Regional Office */
+.tbl tr.pagu-ro td { background: var(--navy-bg); }

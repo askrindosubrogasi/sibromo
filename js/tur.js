@@ -55,9 +55,9 @@
       tur: [{ sel: ['#ym', '.filters'], judul: 'Periode & filter', isi: 'Pilih periode dan cakupan.' }, { sel: ['#ptab', '#isi'], judul: 'Ringkasan & tab', isi: 'Nilai, weighted pipeline, realisasi, dan produktivitas PIC.' }] },
 
     { id: 'persetujuan', menu: 'persetujuan', peran: 'KP RO', ikon: 'approve', judul: 'Persetujuan',
-      ringkas: { RO: 'Menyetujui/menolak jadwal kunjungan, perubahan tanggal, pipeline, dan anggaran dari BO binaan.', KP: 'Pengganti RO: memproses persetujuan bila RO berhalangan.' },
+      ringkas: { RO: 'Menyetujui/menolak jadwal kunjungan, perubahan tanggal, pipeline, dan anggaran dari BO binaan.', KP: 'Menyetujui anggaran & pertanggungjawaban RO, dan memproses persetujuan BO sebagai pengganti bila RO berhalangan.' },
       langkah: ['Buka menu **Persetujuan**. Jumlah yang menunggu tampil di menu.', 'Saring jenis (**Jadwal**, **Pipeline**, **Anggaran**) atau BO.', 'Buka item untuk melihat rinciannya, lalu tekan **Setujui** atau **Tolak** (isi catatan bila menolak).', 'Untuk banyak item sekaligus: centang beberapa lalu tekan **Setujui terpilih**.'],
-      tips: ['Jadwal yang ditolak/dikembalikan muncul di lonceng BO beserta catatan Anda.', { KP: 'Gunakan hanya bila RO berhalangan; setiap keputusan tercatat di jejak audit.' }],
+      tips: ['Jadwal yang ditolak/dikembalikan muncul di lonceng BO beserta catatan Anda.', { KP: 'Item bertanda **Persetujuan KP** (anggaran RO) selalu dapat Anda putuskan. Pengajuan BO hanya diputus bila RO berhalangan; setiap keputusan tercatat di jejak audit.' }],
       tur: [{ sel: ['#jen', '.filters'], judul: 'Saring jenis', isi: 'Jadwal, pipeline, atau anggaran.' }, { sel: ['#list'], judul: 'Daftar menunggu', isi: 'Buka item untuk melihat rincian, lalu setujui atau tolak.' }, { sel: ['#btnMassal'], judul: 'Setujui sekaligus', isi: 'Centang beberapa item lalu setujui bersamaan.' }] },
 
     { id: 'jadwal', menu: 'jadwal', peran: 'KP RO BO', ikon: 'cal', judul: 'Jadwal Kegiatan',
@@ -102,11 +102,11 @@
       tur: [{ sel: ['a[href="#/pipeline/baru"]'], judul: 'Pipeline baru', isi: 'Catat calon penerimaan baru.' }, { sel: ['.filters', '#sts'], judul: 'Saring', isi: 'Status, lewat target, prioritas, unit, dan pencarian.' }, { sel: ['#sum'], judul: 'Ringkasan', isi: 'Total nilai, weighted pipeline, dan realisasi sesuai filter.' }, { sel: ['#isi'], judul: 'Daftar pipeline', isi: 'Tekan untuk detail, realisasi, dan ubah status.' }] },
 
     { id: 'anggaran', menu: 'anggaran', peran: 'KP RO BO', ikon: 'wallet', judul: 'Anggaran',
-      ringkas: { BO: 'Mengajukan penggunaan anggaran, lalu mempertanggungjawabkannya dengan PDF memorandum.', RO: 'Memantau pengajuan & serapan anggaran BO binaan.', KP: 'Mengatur pagu per BO dan memantau serapan nasional.' },
+      ringkas: { BO: 'Mengajukan penggunaan anggaran, lalu mempertanggungjawabkannya dengan PDF memorandum.', RO: 'Mengajukan anggaran RO sendiri (disetujui KP) serta memantau pengajuan & serapan anggaran BO binaan.', KP: 'Mengatur pagu per RO & BO, menyetujui anggaran RO, dan memantau serapan nasional.' },
       langkah: { BO: ['Tekan **Ajukan** lalu pilih **Mata Anggaran**, isi keperluan, kaitkan dengan jadwal, tanggal kegiatan, dan nominal (maks. sisa pagu).', 'Pengajuan dikirim ke RO untuk disetujui.', 'Setelah kegiatan, buka pengajuan → **Pertanggungjawaban**: isi nominal realisasi dan unggah **PDF memorandum**.'],
-        RO: ['Setujui/tolak pengajuan di menu **Persetujuan**.', 'Pantau status dan serapan per BO di menu **Anggaran**.'],
-        KP: ['Tekan **Atur Pagu** untuk menetapkan pagu per BO per mata anggaran dan tahun.', 'Pantau pengajuan, realisasi, dan serapan nasional dengan filter tahun/status.'] },
-      tur: [{ sel: ['#th'], judul: 'Tahun', isi: 'Pilih tahun anggaran.' }, { sel: ['#sts'], judul: 'Status', isi: 'Diajukan, Disetujui, Diterima, Ditolak.' }, { sel: ['.page-h .acts'], judul: { BO: 'Ajukan', KP: 'Atur pagu', ALL: 'Aksi' }, isi: { BO: 'Buat pengajuan baru.', KP: 'Tetapkan pagu per BO.', ALL: 'Tombol aksi halaman.' } }, { sel: ['#isi'], judul: 'Daftar', isi: 'Tekan pengajuan untuk rincian dan pertanggungjawaban.' }] },
+        RO: ['Tekan **Ajukan Anggaran RO** untuk anggaran RO sendiri; pengajuan dikirim ke KP. Setelah kegiatan, kirim **Pertanggungjawaban** dengan PDF memorandum.', 'Setujui/tolak pengajuan BO binaan di menu **Persetujuan**.', 'Pantau status dan serapan per unit di menu **Anggaran**.'],
+        KP: ['Tekan **Kelola Pagu** untuk menetapkan pagu per RO dan per BO, per mata anggaran dan tahun.', 'Setujui anggaran & pertanggungjawaban RO di menu **Persetujuan** (bertanda **Persetujuan KP**).', 'Pantau pengajuan, realisasi, dan serapan nasional dengan filter tahun/status.'] },
+      tur: [{ sel: ['#th'], judul: 'Tahun', isi: 'Pilih tahun anggaran.' }, { sel: ['#sts'], judul: 'Status', isi: 'Diajukan, Disetujui, Diterima, Ditolak.' }, { sel: ['.page-h .acts'], judul: { BO: 'Ajukan', RO: 'Ajukan anggaran RO', KP: 'Kelola pagu', ALL: 'Aksi' }, isi: { BO: 'Buat pengajuan baru.', RO: 'Buat pengajuan anggaran RO; disetujui KP.', KP: 'Tetapkan pagu per RO dan BO.', ALL: 'Tombol aksi halaman.' } }, { sel: ['#isi'], judul: 'Daftar', isi: 'Tekan pengajuan untuk rincian dan pertanggungjawaban.' }] },
 
     { id: 'prognosa', menu: 'prognosa', peran: 'KP', ikon: 'trend', judul: 'Prognosa Recoveries',
       ringkas: 'Proyeksi penerimaan berbasis rata-rata tertimbang 6 bulan, faktor musiman, laju harian, dan (opsional) pipeline.',

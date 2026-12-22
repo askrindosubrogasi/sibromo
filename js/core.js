@@ -4,9 +4,9 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.4.3';
+  const VERSI = '3.5.0';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.3.0';
+  const BACKEND_MIN = '3.5.0';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
@@ -445,7 +445,7 @@
 
   // ================= Menu per peran
   const MENU = {
-    KP: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan (pengganti)', 'approve', 'approval'],
+    KP: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
       ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
       ['impor', 'Pengaturan > Impor Data', 'up'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv'],
       ['admin', 'Kelola User & Master', 'users'], ['pengaturan', 'Pengaturan', 'gear']],
