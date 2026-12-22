@@ -188,8 +188,8 @@
     }
     $('#simpan', el).onclick = async (e) => {
       if (!f.validate()) return toast('Periksa isian yang ditandai.', 'bad');
-      A.sibuk(e.currentTarget, true);
-      try { const r = await act('jadwal.simpan', f.values(), { ke: 'jadwal' }); toast(langsung() ? 'Kegiatan tercatat (tanpa approval).' : 'Jadwal disimpan & diajukan ke RO.', 'good'); location.hash = '#/jadwal'; } catch (er) { errForm(f, er); } finally { A.sibuk(e.currentTarget, false); }
+      A.sibuk(e.tombol = e.tombol || e.currentTarget, true);
+      try { const r = await act('jadwal.simpan', f.values(), { ke: 'jadwal' }); toast(langsung() ? 'Kegiatan tercatat (tanpa approval).' : 'Jadwal disimpan & diajukan ke RO.', 'good'); location.hash = '#/jadwal'; } catch (er) { errForm(f, er); } finally { A.sibuk(e.tombol, false); }
     };
   }
 
@@ -311,12 +311,12 @@
       if (!ids.length) { toast('Unggah minimal 1 foto bukti dengan tanggal sesuai.', 'bad'); ok = false; }
       if (fotos.some((x) => x.ok === null)) { toast('Tunggu validasi foto selesai.', 'bad'); return; }
       if (!ok) return;
-      A.sibuk(e.currentTarget, true);
+      A.sibuk(e.tombol = e.tombol || e.currentTarget, true);
       try {
         const r = await act('realisasi.simpan', Object.assign(f.values(), { ID_Jadwal: j.ID_Jadwal, fotos: ids, Latitude: gps.lat, Longitude: gps.lng, Sumber_GPS: gps.sumber, PDF_Pendukung: pdfP, rekon: frk ? Object.assign(frm.values(), frk.values(), { Dokumen_BA: dokBA.map((d) => d.id) }) : null }), { ke: 'realisasi' });
         toast('Realisasi tersimpan. Jadwal Completed.' + (r.flagJarak ? ' ⚠ Jarak ' + r.jarak + ' m melebihi ambang.' : ''), r.flagJarak ? '' : 'good', 5000);
         location.hash = '#/realisasi';
-      } catch (er) { if (er.fields) { f.errors(er.fields); if (frk) { const m = {}; Object.keys(er.fields).forEach((k) => { if (k.indexOf('rekon.') === 0) m[k.slice(6) === 'Dokumen_BA' ? 'dokumen' : k.slice(6)] = er.fields[k]; }); frk.errors(m); frm.errors(m); } } toast(er.message, 'bad'); } finally { A.sibuk(e.currentTarget, false); }
+      } catch (er) { if (er.fields) { f.errors(er.fields); if (frk) { const m = {}; Object.keys(er.fields).forEach((k) => { if (k.indexOf('rekon.') === 0) m[k.slice(6) === 'Dokumen_BA' ? 'dokumen' : k.slice(6)] = er.fields[k]; }); frk.errors(m); frm.errors(m); } } toast(er.message, 'bad'); } finally { A.sibuk(e.tombol, false); }
     };
   }
 
@@ -355,15 +355,15 @@
         $('#simpan', el).onclick = async (e) => {
           const baris = $$('[data-p]', el).filter((r) => !$('[data-nom]', r).readOnly).map((r) => ({ produk: r.dataset.p, nominal: num($('[data-nom]', r).value), debitur: num($('[data-deb]', r).value) })).filter((b) => b.nominal || b.debitur || pen[b.produk]);
           if (!baris.length) return toast('Isi minimal satu nominal, atau pilih Nihil.', 'bad');
-          A.sibuk(e.currentTarget, true);
-          try { const r = await act('recov.simpan', { tanggal: st.tanggal, baris }); toast(r.berubah ? 'Recoveries ' + tgl(st.tanggal, false) + ' tersimpan.' : 'Tidak ada perubahan.', 'good'); muat(true); } catch (er) { toast(er.message + (er.fields ? ' ' + Object.values(er.fields).join(' ') : ''), 'bad', 7000); } finally { A.sibuk(e.currentTarget, false); }
+          A.sibuk(e.tombol = e.tombol || e.currentTarget, true);
+          try { const r = await act('recov.simpan', { tanggal: st.tanggal, baris }); toast(r.berubah ? 'Recoveries ' + tgl(st.tanggal, false) + ' tersimpan.' : 'Tidak ada perubahan.', 'good'); muat(true); } catch (er) { toast(er.message + (er.fields ? ' ' + Object.values(er.fields).join(' ') : ''), 'bad', 7000); } finally { A.sibuk(e.tombol, false); }
         };
         $('#btnNihil', el).onclick = async (e) => { if (nihil) return; if (!(await A.konfirmasi('Catat Nihil', 'Tidak ada penerimaan pada ' + tgl(st.tanggal) + '? Ini tetap dihitung sebagai input tepat waktu.', 'Catat Nihil'))) return; try { await act('recov.simpan', { tanggal: st.tanggal, nihil: true }); toast('Tercatat nihil.', 'good'); muat(true); } catch (er) { toast(er.message, 'bad'); } };
         $('#btnKor', el).onclick = () => {
           const m = modal({ title: 'Tambah Koreksi', size: 'narrow', body: '', foot: '<button class="btn" data-x>Batal</button><button class="btn pri" data-ok>Simpan Koreksi</button>' });
           const fk = buatForm([{ k: 'produk', label: 'Produk', type: 'select', req: 1, full: 1, opts: prodOpsi }, { k: 'nominal', label: 'Nominal koreksi (Rp, negatif untuk mengurangi)', type: 'money', req: 1, full: 1, ph: '-1.500.000', check: (x) => (!num(x) ? 'Nominal tidak boleh 0.' : '') }, { k: 'debitur', label: 'Jumlah debitur', type: 'number', full: 1 }, { k: 'keterangan', label: 'Keterangan koreksi', type: 'textarea', req: 1, full: 1, rows: 2 }], {});
           m.body.appendChild(fk.el);
-          $('[data-ok]', m.el).onclick = async (e) => { if (!fk.validate()) return; A.sibuk(e.currentTarget, true); try { const v = fk.values(); await act('recov.simpan', { tanggal: st.tanggal, baris: [{ produk: v.produk, jenis: 'Koreksi', nominal: v.nominal, debitur: v.debitur, keterangan: v.keterangan }] }); m.close(); toast('Koreksi tersimpan.', 'good'); muat(true); } catch (er) { toast(er.message, 'bad'); A.sibuk(e.currentTarget, false); } };
+          $('[data-ok]', m.el).onclick = async (e) => { if (!fk.validate()) return; A.sibuk(e.tombol = e.tombol || e.currentTarget, true); try { const v = fk.values(); await act('recov.simpan', { tanggal: st.tanggal, baris: [{ produk: v.produk, jenis: 'Koreksi', nominal: v.nominal, debitur: v.debitur, keterangan: v.keterangan }] }); m.close(); toast('Koreksi tersimpan.', 'good'); muat(true); } catch (er) { toast(er.message, 'bad'); A.sibuk(e.tombol, false); } };
         };
       };
       const muat = (fresh) => (fresh ? get('recov.get', { tanggal: st.tanggal }, { fresh: true }).then((d) => aktif() && tulis(d)) : swr('recov.get', { tanggal: st.tanggal }, (d) => { if (aktif()) tulis(d); })).catch((e) => { if (aktif()) $('#isi', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; });
@@ -439,8 +439,14 @@
     $('#simpan', el).onclick = async (e) => {
       if (!f.validate()) return toast('Periksa isian yang ditandai.', 'bad');
       if (f.get('Prioritas') === 'P1' && !pdf && !bebasPdf) return toast('PDF bukti wajib untuk prioritas P1.', 'bad');
-      A.sibuk(e.currentTarget, true);
-      try { const r = await act('pipeline.simpan', Object.assign(f.values(), { PDF_Bukti: pdf })); toast(r.Status_Approval === 'Menunggu' ? 'Pipeline ' + r.Nomor_Pipeline + ' diajukan ke RO.' : 'Perubahan disimpan.', 'good'); location.hash = '#/pipeline/' + r.Nomor_Pipeline; } catch (er) { errForm(f, er); } finally { A.sibuk(e.currentTarget, false); }
+      A.sibuk(e.tombol = e.tombol || e.currentTarget, true);
+      try {
+        const r = await act('pipeline.simpan', Object.assign(f.values(), { PDF_Bukti: pdf }));
+        toast(r.Status_Approval === 'Menunggu' ? 'Pipeline ' + r.Nomor_Pipeline + ' diajukan ke RO.' : 'Perubahan disimpan.', 'good');
+        // form ubah dibuka di alamat detail yang sama: hashchange tidak terjadi, jadi gambar ulang detailnya langsung
+        const tujuan = '#/pipeline/' + r.Nomor_Pipeline;
+        if (location.hash === tujuan) A.route(); else location.hash = tujuan;
+      } catch (er) { errForm(f, er); } finally { A.sibuk(e.tombol, false); }
     };
   }
   async function detailPipeline(el, nomor, aktif) {
@@ -466,13 +472,13 @@
         const m = modal({ title: 'Catat Penerimaan Pipeline', size: 'narrow', body: '', foot: '<button class="btn" data-x>Batal</button><button class="btn pri" data-ok>Simpan</button>' });
         const fm = buatForm([{ k: 'tanggal', label: 'Tanggal penerimaan', type: 'date', req: 1, max: today(), full: 1 }, { k: 'nominal', label: 'Nominal (Rp)', type: 'money', req: 1, positif: 1, full: 1, help: 'Sisa pipeline: ' + rp(p.Sisa) }, { k: 'keterangan', label: 'Keterangan', type: 'textarea', rows: 2, full: 1 }, { k: 'pdf', label: 'Bukti PDF (opsional)', type: 'custom', full: 1, render: (box) => { box.innerHTML = '<button type="button" class="btn sm">' + ic('doc', 'sm') + 'Unggah PDF</button> <span class="small"></span>'; $('button', box).onclick = async () => { const r = await A.pilihPdf('pipeline'); if (r) { pdf = r.fileId; $('span', box).textContent = '✓ ' + r.nama; } }; } }], { tanggal: today() });
         m.body.appendChild(fm.el);
-        $('[data-ok]', m.el).onclick = async (ev) => { if (!fm.validate()) return; A.sibuk(ev.currentTarget, true); try { await act('pipeline.realisasi', Object.assign(fm.values(), { id: p.Nomor_Pipeline, pdf })); m.close(); toast('Penerimaan tercatat.', 'good'); detailPipeline(el, nomor, aktif); } catch (er) { errForm(fm, er); A.sibuk(ev.currentTarget, false); } };
+        $('[data-ok]', m.el).onclick = async (ev) => { if (!fm.validate()) return; A.sibuk(ev.tombol = ev.tombol || ev.currentTarget, true); try { await act('pipeline.realisasi', Object.assign(fm.values(), { id: p.Nomor_Pipeline, pdf })); m.close(); toast('Penerimaan tercatat.', 'good'); detailPipeline(el, nomor, aktif); } catch (er) { errForm(fm, er); A.sibuk(ev.tombol, false); } };
       }
       if (b.dataset.a === 'status') {
         const m = modal({ title: 'Ubah Status Pipeline', size: 'narrow', body: '', foot: '<button class="btn" data-x>Batal</button><button class="btn pri" data-ok>Simpan</button>' });
         const fm = buatForm([{ k: 'status', label: 'Status', type: 'select', req: 1, full: 1, opts: [['Open', 'Open'], ['On Progress', 'On Progress'], ['Failed', 'Failed (wajib keterangan)'], ['Deferred', 'Deferred (wajib target baru)']] }, { k: 'targetBaru', label: 'Target tanggal baru', type: 'date', full: 1, min: today(), req: (v) => v.status === 'Deferred', when: (v) => v.status === 'Deferred' }, { k: 'keterangan', label: 'Keterangan', type: 'textarea', full: 1, rows: 2, req: (v) => v.status === 'Failed' }], { status: p.Status_Pipeline });
         m.body.appendChild(fm.el);
-        $('[data-ok]', m.el).onclick = async (ev) => { if (!fm.validate()) return; A.sibuk(ev.currentTarget, true); try { await act('pipeline.status', Object.assign(fm.values(), { id: p.Nomor_Pipeline })); m.close(); toast('Status diperbarui.', 'good'); detailPipeline(el, nomor, aktif); } catch (er) { errForm(fm, er); A.sibuk(ev.currentTarget, false); } };
+        $('[data-ok]', m.el).onclick = async (ev) => { if (!fm.validate()) return; A.sibuk(ev.tombol = ev.tombol || ev.currentTarget, true); try { await act('pipeline.status', Object.assign(fm.values(), { id: p.Nomor_Pipeline })); m.close(); toast('Status diperbarui.', 'good'); detailPipeline(el, nomor, aktif); } catch (er) { errForm(fm, er); A.sibuk(ev.tombol, false); } };
       }
       if (b.dataset.a === 'catat' && A.kirimCatatan) A.kirimCatatan({ refJenis: 'pipeline', refId: p.Nomor_Pipeline, unit: p.Kode_Unit, pic: p.Username_PIC, judul: 'Pipeline ' + p.Nomor_Pipeline });
       if (b.dataset.a === 'invalid') { const al = await A.mintaTeks('Tandai data tidak valid', 'Alasan', true, 'Tandai'); if (al === null) return; try { await act('data.batalkan', { jenis: 'pipeline', id: p.Nomor_Pipeline, alasan: al }); toast('Ditandai tidak valid.', 'good'); detailPipeline(el, nomor, aktif); } catch (er) { toast(er.message, 'bad'); } }
@@ -528,7 +534,7 @@
       { k: 'Tgl_Kegiatan', label: 'Tanggal kegiatan', type: 'date', req: 1 }, { k: 'Nominal_Pengajuan', label: 'Nominal (Rp)', type: 'money', req: 1, positif: 1, help: 'Pilih mata anggaran untuk melihat sisa pagu.' }], a || {});
     m.body.appendChild(f.el);
     if (a) { const h = $('[data-f="Nominal_Pengajuan"] .help', m.el); if (h) h.innerHTML = sisaTxt(a.Mata_Anggaran); }
-    $('[data-ok]', m.el).onclick = async (e) => { if (!f.validate()) return; A.sibuk(e.currentTarget, true); try { await act('anggaran.ajukan', Object.assign(f.values(), { ID_Anggaran: a ? a.ID_Anggaran : '' })); m.close(); toast('Pengajuan dikirim ke ' + ke + '.', 'good'); done(); } catch (er) { errForm(f, er); A.sibuk(e.currentTarget, false); } };
+    $('[data-ok]', m.el).onclick = async (e) => { if (!f.validate()) return; A.sibuk(e.tombol = e.tombol || e.currentTarget, true); try { await act('anggaran.ajukan', Object.assign(f.values(), { ID_Anggaran: a ? a.ID_Anggaran : '' })); m.close(); toast('Pengajuan dikirim ke ' + ke + '.', 'good'); done(); } catch (er) { errForm(f, er); A.sibuk(e.tombol, false); } };
   }
   function lpj(a, done) {
     let pdf = a.PDF_Memorandum || '';
@@ -536,7 +542,7 @@
     const m = modal({ title: 'Pertanggungjawaban Anggaran', body: '<div class="box" style="margin-top:0"><b>' + esc(a.Keperluan) + '</b><div class="small muted">Disetujui ' + rp(a.Nominal_Pengajuan) + (a.Catatan_RO ? ' · Catatan ' + ke + ': ' + esc(a.Catatan_RO) : '') + '</div></div>', foot: '<button class="btn" data-x>Batal</button><button class="btn pri" data-ok>Kirim</button>' });
     const f = buatForm([{ k: 'Nominal_Realisasi', label: 'Nominal realisasi (Rp)', type: 'money', req: 1, positif: 1 }, { k: 'Nomor_Memorandum', label: 'Nomor memorandum', req: 1 }, { k: 'PDF_Memorandum', label: 'PDF memorandum pertanggungjawaban (wajib)', type: 'custom', full: 1, render: (box) => { box.innerHTML = '<div class="row"><button type="button" class="btn">' + ic('doc', 'sm') + 'Unggah PDF</button><span class="small">' + (pdf ? '✓ PDF tersimpan' : '') + '</span></div>'; $('button', box).onclick = async () => { const r = await A.pilihPdf('memo'); if (r) { pdf = r.fileId; $('span', box).textContent = '✓ ' + r.nama; } }; } }], a);
     m.body.appendChild(f.el);
-    $('[data-ok]', m.el).onclick = async (e) => { if (!f.validate()) return; if (!pdf) { f.errors({ PDF_Memorandum: 'PDF memorandum wajib diunggah.' }); return; } A.sibuk(e.currentTarget, true); try { await act('anggaran.lpj', Object.assign(f.values(), { ID_Anggaran: a.ID_Anggaran, PDF_Memorandum: pdf })); m.close(); toast('Pertanggungjawaban dikirim ke ' + ke + '.', 'good'); done(); } catch (er) { errForm(f, er); A.sibuk(e.currentTarget, false); } };
+    $('[data-ok]', m.el).onclick = async (e) => { if (!f.validate()) return; if (!pdf) { f.errors({ PDF_Memorandum: 'PDF memorandum wajib diunggah.' }); return; } A.sibuk(e.tombol = e.tombol || e.currentTarget, true); try { await act('anggaran.lpj', Object.assign(f.values(), { ID_Anggaran: a.ID_Anggaran, PDF_Memorandum: pdf })); m.close(); toast('Pertanggungjawaban dikirim ke ' + ke + '.', 'good'); done(); } catch (er) { errForm(f, er); A.sibuk(e.tombol, false); } };
   }
   async function kelolaPagu(tahun, done) {
     const m = modal({ title: 'Kelola Pagu Anggaran ' + tahun, size: 'wide', body: skel(6), foot: '<button class="btn" data-x>Tutup</button><button class="btn pri" data-ok>Simpan Pagu</button>' });
@@ -551,8 +557,8 @@
     $('[data-ok]', m.el).onclick = async (e) => {
       const rows = $$('input[data-ubah]', m.body).map((i) => ({ unit: i.dataset.u, mata: i.dataset.m, pagu: num(i.value) }));
       if (!rows.length) return toast('Tidak ada perubahan.');
-      A.sibuk(e.currentTarget, true);
-      try { await act('pagu.simpan', { tahun, rows }); toast(rows.length + ' pagu tersimpan.', 'good'); m.close(); done(); } catch (er) { toast(er.message, 'bad'); A.sibuk(e.currentTarget, false); }
+      A.sibuk(e.tombol = e.tombol || e.currentTarget, true);
+      try { await act('pagu.simpan', { tahun, rows }); toast(rows.length + ' pagu tersimpan.', 'good'); m.close(); done(); } catch (er) { toast(er.message, 'bad'); A.sibuk(e.tombol, false); }
     };
   }
 
