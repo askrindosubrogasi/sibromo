@@ -36,6 +36,7 @@
         el.innerHTML = '<section class="banner" id="bnr"><span class="chip"><i></i>' + (me.role === 'KP' ? 'KP Command Center · Nasional' : 'RO Command Center · ' + esc(me.unitNama)) + ' · Periode ' + esc(ymLabel(ymNow())) + '</span>' +
           '<h1>' + sapaan() + ', ' + esc(me.nama) + '</h1><p id="bnrTxt">Memuat ringkasan antrean…</p><div class="row"><button class="btn glass" data-a="eksekutif">' + ic('down', 'sm') + 'Unduh Laporan Eksekutif</button><a class="btn pri" href="#/persetujuan" id="btnPers">' + ic('approve', 'sm') + 'Buka Persetujuan</a></div></section>' +
           '<div class="grid g6 kpis mt" id="kartu">' + Array.from({ length: 6 }, () => '<div class="card kpi"><div class="sk h"></div><div class="sk l"></div><div class="sk l"></div></div>').join('') + '</div>' +
+          (me.role === 'RO' ? '<div id="anlWrap" class="mt"></div>' : '') +
           '<div class="card mt"><div class="filters"><div class="seg" id="mode">' + [['minggu', 'Minggu'], ['bulan', 'Bulan'], ['tahun', 'Tahun']].map((m) => '<button data-m="' + m[0] + '" class="' + (st.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>').join('') + '</div>' +
           '<div class="fld"><label>Periode</label><input class="inp" id="per" type="' + (st.mode === 'minggu' ? 'date' : st.mode === 'bulan' ? 'month' : 'number') + '" value="' + esc(st.periode || (st.mode === 'tahun' ? today().slice(0, 4) : st.mode === 'bulan' ? ymNow() : today())) + '"></div>' +
           filterUnitHtml(st) + '<button class="btn ghost" data-a="reset">' + ic('refresh', 'sm') + 'Reset</button></div></div><div class="grid g3 mt" id="ring">' + skel(3) + skel(3) + skel(3) + '</div>';
@@ -43,6 +44,7 @@
         $('#per', el).onchange = (e) => { st.periode = e.target.value; A.store.set('st_beranda', st); muat(); };
         ikatFilter(el, st, () => { A.store.set('st_beranda', st); tulis(); });
         el.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'reset') { A.store.del('st_beranda'); A.route(); } if (b.dataset.a === 'eksekutif') A.laporanEksekutif && A.laporanEksekutif(b); if (b.dataset.a === 'tanpa') bukaTanpa(); };
+        if (me.role === 'RO' && A.Analisa) A.Analisa.pasang($('#anlWrap', el), aktif);
         muat();
       };
       let dataTerakhir = null;
@@ -71,7 +73,8 @@
   };
   async function berandaBO(el, aktif) {
     const me = A.boot.me;
-    el.innerHTML = '<section class="banner"><span class="chip"><i></i>' + esc(me.unitNama) + ' · ' + esc(me.unit) + '</span><h1>' + sapaan() + ', ' + esc(me.nama) + '</h1><p id="bnrTxt">Memuat kegiatan Anda…</p><div class="row"><a class="btn pri" href="#/recoveries">' + ic('money', 'sm') + 'Input Recoveries</a><a class="btn glass" href="#/jadwal/baru">' + ic('plus', 'sm') + 'Buat Rencana</a></div></section><div id="isi" class="mt">' + skel(5) + '</div>';
+    el.innerHTML = '<section class="banner"><span class="chip"><i></i>' + esc(me.unitNama) + ' · ' + esc(me.unit) + '</span><h1>' + sapaan() + ', ' + esc(me.nama) + '</h1><p id="bnrTxt">Memuat kegiatan Anda…</p><div class="row"><a class="btn pri" href="#/recoveries">' + ic('money', 'sm') + 'Input Recoveries</a><a class="btn glass" href="#/jadwal/baru">' + ic('plus', 'sm') + 'Buat Rencana</a></div></section><div id="isi" class="mt">' + skel(5) + '</div><div id="anlWrap" class="mt"></div><div id="isi2"></div>';
+    if (A.Analisa) A.Analisa.pasang($('#anlWrap', el), aktif);                 // 3.7.0: analisa & rekomendasi (dimuat terpisah, tidak menahan beranda)
     swr('beranda', {}, (d) => {
       if (!aktif()) return;
       $('#bnrTxt', el).innerHTML = '<b>' + d.hariIni.length + ' kegiatan</b> hari ini, <b>' + d.besok.length + '</b> besok' + (d.belumRealisasi ? ' · <b>' + d.belumRealisasi + '</b> jadwal lewat belum direalisasi' : '') + '.';
@@ -82,8 +85,8 @@
         '<div class="card kpi" onclick="location.hash=\'#/recoveries\'"><div class="top"><span class="ic ' + (rv.sudah ? 'bg-good' : 'bg-orange') + '">' + ic('money') + '</span>' + pill(rv.sudah ? 'Sudah diinput' : 'Belum diinput', rv.sudah ? 'good' : 'orange') + '</div><div class="val ' + (rv.sudah ? 't-good' : 't-orange') + '">' + (rv.nihil ? 'Nihil' : A.rpPendek(rv.total)) + '</div><div class="lab">Recoveries hari ini</div><span class="lnk">Input harian ' + ic('cr', 'sm') + '</span></div>' +
         '<div class="card kpi" onclick="location.hash=\'#/jadwal\'"><div class="top"><span class="ic bg-info">' + ic('cal') + '</span>' + pill('Minggu ini', 'info') + '</div><div class="val t-info">' + d.pekanIni + '</div><div class="lab">Kegiatan minggu ini · ' + d.menunggu + ' menunggu RO</div><span class="lnk t-info">Jadwal ' + ic('cr', 'sm') + '</span></div>' +
         '<div class="card kpi" onclick="location.hash=\'#/pipeline/overdue\'"><div class="top"><span class="ic bg-bad">' + ic('clock') + '</span>' + pill('Jatuh tempo', 'bad') + '</div><div class="val t-bad">' + d.pipelineJatuhTempo.length + '</div><div class="lab">Pipeline perlu tindak lanjut (≤ 7 hari)</div><span class="lnk t-bad">Lihat daftar ' + ic('cr', 'sm') + '</span></div>' +
-        '<div class="card kpi" onclick="location.hash=\'#/feedback\'"><div class="top"><span class="ic bg-navy">' + ic('msg') + '</span>' + pill('Catatan', 'navy') + '</div><div class="val t-navy">' + d.feedbackBaru + '</div><div class="lab">Feedback baru dari RO/KP</div><span class="lnk t-navy">Baca ' + ic('cr', 'sm') + '</span></div></div>' +
-        '<div class="grid g2 mt"><div class="stack"><h2>Kegiatan hari ini</h2>' + keg(d.hariIni, 'Tidak ada kegiatan disetujui untuk hari ini') + '<h2>Besok</h2>' + keg(d.besok, 'Belum ada kegiatan besok') + '</div>' +
+        '<div class="card kpi" onclick="location.hash=\'#/feedback\'"><div class="top"><span class="ic bg-navy">' + ic('msg') + '</span>' + pill('Catatan', 'navy') + '</div><div class="val t-navy">' + d.feedbackBaru + '</div><div class="lab">Feedback baru dari RO/KP</div><span class="lnk t-navy">Baca ' + ic('cr', 'sm') + '</span></div></div>';
+      $('#isi2', el).innerHTML = '<div class="grid g2 mt"><div class="stack"><h2>Kegiatan hari ini</h2>' + keg(d.hariIni, 'Tidak ada kegiatan disetujui untuk hari ini') + '<h2>Besok</h2>' + keg(d.besok, 'Belum ada kegiatan besok') + '</div>' +
         '<div class="stack"><h2>Pipeline jatuh tempo</h2>' + (d.pipelineJatuhTempo.length ? '<div class="items">' + d.pipelineJatuhTempo.map((p) => '<a class="item" style="color:inherit;text-decoration:none" href="#/pipeline/' + encodeURIComponent(p.Nomor_Pipeline) + '"><div class="body"><div class="tags">' + pill(p.Prioritas, p.Prioritas.toLowerCase()) + stPill(p.Status_Pipeline) + (p.Perlu_Tindak_Lanjut === 'YA' ? pill('Perlu tindak lanjut', 'bad') : '') + '</div><div class="ttl">' + esc(p.Nama_Debitur) + ' <span class="cl">' + esc(p.Nomor_Pipeline) + '</span></div><div class="meta"><span>Target TL <b>' + tgl(p.Target_Tindak_Lanjut) + '</b></span><span>Sisa <b>' + rp(p.Sisa) + '</b></span></div></div></a>').join('') + '</div>' : '<div class="card pad">' + kosong('Tidak ada pipeline jatuh tempo') + '</div>') +
         '<div class="card metric"><span class="lab">Pipeline aktif BO</span><div class="big">' + M(d.pipeline.nilai) + '</div><div class="sub">' + d.pipeline.aktif + ' pipeline · weighted ' + M(d.pipeline.weighted) + '</div></div></div></div>';
     }).catch((e) => { if (aktif()) $('#isi', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; });
@@ -324,7 +327,7 @@
   }
 
   // ---- Data awal tiap halaman (kunci sama persis dengan yang diminta render) → prefetch menu & baca-sesudah-simpan
-  A.pages.beranda.muat = () => { if (A.boot.me.role === 'BO') return [['beranda', {}]]; const st = A.store.get('st_beranda', { mode: 'bulan', periode: '', ro: '', bo: '', produk: '' }); return [['beranda', { mode: st.mode, periode: st.periode, ro: st.ro, bo: st.bo, produk: st.produk }]]; };
+  A.pages.beranda.muat = () => { if (A.boot.me.role === 'BO') return [['beranda', {}], ['analisa.unit', {}]]; const st = A.store.get('st_beranda', { mode: 'bulan', periode: '', ro: '', bo: '', produk: '' }); return [['beranda', { mode: st.mode, periode: st.periode, ro: st.ro, bo: st.bo, produk: st.produk }]].concat(A.boot.me.role === 'RO' ? [['analisa.unit', {}]] : []); };
   A.pages.kinerja.muat = () => { const st = A.store.get('st_kinerja', { ym: A.ymNow(), ro: '', bo: '', kategori: 'GAB' }); return [['kinerja.dashboard', { ym: st.ym, ro: st.ro, bo: st.bo, kategori: st.kategori }]]; };
   A.pages.persetujuan.muat = () => [['approval.list', {}]];
   A.pages.dashpipe.muat = () => {

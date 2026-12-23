@@ -71,7 +71,7 @@ svg.i.sm { width: 16px; height: 16px; } svg.i.lg { width: 24px; height: 24px; }
 .masuk-form h2 { font: 700 30px/1.15 var(--f-h); letter-spacing: -.02em; margin: 0; }
 .masuk-sub { margin: 8px 0 28px; color: var(--text-2); font-size: 15px; line-height: 1.5; }
 .masuk-info { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; margin-bottom: 18px; }
-.masuk-info .i { flex: none; margin-top: 1px; } .masuk-info.warn { background: var(--warn-bg); color: var(--warn); } .masuk-info.bad { background: var(--bad-bg); color: var(--bad); }
+.masuk-info .i { flex: none; margin-top: 1px; } .masuk-info.warn { background: var(--warn-bg); color: var(--warn); } .masuk-info.bad { background: var(--bad-bg); color: var(--bad); } .masuk-info.info { background: var(--info-bg); color: var(--info); }
 .masuk-fld { margin-bottom: 18px; }
 .masuk-fld > label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .masuk-inp { position: relative; }
@@ -574,3 +574,35 @@ td.rk-tl { min-width: 180px; max-width: 300px; } td.rk-deb { min-width: 140px; }
 
 /* Kelola pagu: baris anggaran Regional Office */
 .tbl tr.pagu-ro td { background: var(--navy-bg); }
+
+/* 3.7.0 Analisa & rekomendasi (Beranda BO/RO) */
+.anl { padding: 20px; display: grid; gap: 14px; }
+.anl-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.anl-h h2 { margin: 0 0 2px; font-size: 19px; } .anl-h p { margin: 0; max-width: 70ch; }
+.anl-sub { margin: 6px 0 0; font-size: 15px; }
+.anl-alert { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border-radius: 14px; border: 1px solid transparent; }
+.anl-alert.good { background: var(--good-bg); color: var(--good); } .anl-alert.warn { background: var(--warn-bg); color: var(--warn); }
+.anl-alert.bad { background: var(--bad-bg); color: var(--bad); } .anl-alert.info { background: var(--info-bg); color: var(--info); }
+.anl-alert-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, currentColor 14%, transparent); }
+.anl-alert-b { display: grid; gap: 4px; min-width: 0; } .anl-alert-b > b { font-size: 16px; } .anl-alert-b > span { color: var(--text); font-size: 13.5px; }
+.anl-gauge { position: relative; height: 8px; border-radius: 99px; background: color-mix(in srgb, currentColor 16%, transparent); margin-top: 6px; max-width: 520px; }
+.anl-gauge i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: currentColor; }
+.anl-gauge em { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text-2); border-radius: 2px; }
+.anl-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.anl-metrik .big.good { color: var(--good); } .anl-metrik .big.warn { color: var(--warn); } .anl-metrik .big.bad { color: var(--bad); }
+.anl-ins { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.anl-i { border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; background: var(--surface); display: grid; gap: 6px; align-content: start; }
+.anl-i[data-nada="bad"] { border-left-color: var(--bad); } .anl-i[data-nada="warn"] { border-left-color: var(--warn); } .anl-i[data-nada="good"] { border-left-color: var(--good); }
+.anl-i-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .anl-i-j { font-size: 14.5px; line-height: 1.35; }
+.anl-i p { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+.anl-i ul, .anl-ai ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; line-height: 1.45; }
+.anl-i .lnk { justify-self: start; display: inline-flex; gap: 4px; align-items: center; color: var(--navy); text-decoration: none; } :root[data-theme="dark"] .anl-i .lnk { color: #AFC6EE; }
+.anl-cob summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px 0; } .anl-cob[open] summary { margin-bottom: 8px; }
+.anl-alasan { font-size: 13px; font-weight: 600; }
+.anl-ai { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--surface-2); display: grid; gap: 10px; }
+.anl-ai.memuat { color: var(--text-2); font-size: 13.5px; display: flex; gap: 8px; align-items: center; }
+.anl-ai-h { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; } .anl-ai-h b { display: inline-flex; gap: 6px; align-items: center; }
+.anl-ai-r { margin: 0; font-size: 14px; line-height: 1.55; }
+.anl-ai-p { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 13.5px; } .anl-ai-p p { margin: 2px 0 4px; color: var(--text-2); }
+.anl-ai-f { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 10px; }
+@media (max-width: 767px) { .anl { padding: 14px; } .anl-ins { grid-template-columns: minmax(0, 1fr); } .anl-h .btn { width: 100%; justify-content: center; } }
