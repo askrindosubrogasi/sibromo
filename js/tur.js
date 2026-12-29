@@ -144,7 +144,7 @@
 
     { id: 'tv', menu: 'tv', peran: 'KP RO BO', ikon: 'tv', judul: 'Mode TV',
       ringkas: 'Tampilan layar kantor: ringkasan, peringkat, dan peta yang berganti otomatis.',
-      langkah: ['Tekan menu **Mode TV**; tampilan terbuka di tab baru.', 'Tekan tombol layar penuh dan biarkan berjalan di TV kantor.', { KP: 'Tautan TV tanpa login dibuat di **Pengaturan → Mode TV** (Buat Kunci & Tautan Baru).' }] },
+      langkah: ['Tekan menu **Mode TV**; tampilan terbuka di tab baru.', 'Tekan tombol layar penuh dan biarkan berjalan di TV kantor.', { BO: 'Pada slide **Peta Kinerja**, peta mendekat ke kantor Anda lalu menampilkan **kartu kinerja** berisi KUR, NON KUR, Gabungan, dan rincian per produk.', RO: 'Pada slide **Peta Kinerja**, peta mendekat ke wilayah RO Anda lalu menampilkan **kartu kinerja** tiap BO binaan bergantian.', KP: 'Pada slide **Peta Kinerja**, arahkan kursor ke gelembung untuk membuka **kartu kinerja** BO.' }, { KP: 'Tautan TV tanpa login dibuat di **Pengaturan → Mode TV** (Buat Kunci & Tautan Baru).' }] },
 
     { id: 'admin', menu: 'admin', peran: 'KP', ikon: 'users', judul: 'Kelola User & Master',
       ringkas: 'Pengguna, unit, produk, dan daftar pilihan; reset sandi dan sandi sementara.',

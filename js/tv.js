@@ -152,23 +152,131 @@
     gulir(el);
   }
 
-  function sPeta() {
-    return head('12', 'Peta Kinerja Branch Office', 'Sebaran Capaian Seasonal Branch Office', 'Ukuran gelembung = realisasi YtD, warna = capaian seasonal (hijau ≥100%, kuning 80–99%, merah <80%). Dapat diperbesar dan digeser.') + '<div class="s-body"><div class="tc" style="flex:1;padding:0;position:relative"><div class="tvmap" id="tvmap"></div><div style="position:absolute;left:12px;bottom:12px;z-index:500" class="tc sm"><span class="lg-dot" style="background:var(--good)"></span>≥ 100% <span class="lg-dot" style="background:var(--warn);margin-left:10px"></span>80–99% <span class="lg-dot" style="background:var(--bad);margin-left:10px"></span>&lt; 80% <span class="lg-dot" style="background:#94A3B8;margin-left:10px"></span>Belum ada target</div><div class="tvmap-info" id="tvmapInfo" hidden></div></div></div>';
+  /* Slide 12: peta. KP & tautan nasional: peta Indonesia (kartu muncul saat gelembung disorot).
+     BO: peta Indonesia → zoom ke kantornya → kartu kinerja. RO: peta Indonesia → zoom ke wilayah binaan → kartu tiap BO bergantian. */
+  const PETA = { nas: 2600, terbang: 3200, tunggu: 1300, ganti: 900 };           // milidetik tiap babak
+  const fokusPeta = (d) => (d.peta && d.peta.fokus && d.peta.unit.length ? d.peta : null);
+  const tahanKartu = (d) => (d.peta.unit.length === 1 ? Math.max(9000, S.dur * 0.8) : Math.max(6000, Math.min(9000, S.dur * 0.55)));
+  /** Lama slide peta (ms); 0 = memakai durasi slide biasa. */
+  const lamaPeta = (d) => { const f = fokusPeta(d); return f ? PETA.nas + PETA.terbang + PETA.tunggu + f.unit.length * (tahanKartu(d) + PETA.ganti) + 600 : 0; };
+  function sPeta(d) {
+    const f = fokusPeta(d), ket = !f ? 'Ukuran gelembung = realisasi YtD, warna = capaian seasonal (hijau ≥100%, kuning 80–99%, merah <80%). Sorot gelembung untuk kartu kinerja BO.'
+      : 'Warna = capaian seasonal (hijau ≥100%, kuning 80–99%, merah <80%). Pada kartu: % baris = capaian seasonal, % lingkaran = porsi recoveries.';
+    return head('12', 'Peta Kinerja Branch Office', 'Sebaran Capaian Seasonal Branch Office', ket) + '<div class="s-body"><div class="tc petabox" style="flex:1;padding:0;position:relative"><div class="tvmap" id="tvmap"></div><div style="position:absolute;left:12px;bottom:12px;z-index:500" class="tc sm"><span class="lg-dot" style="background:var(--good)"></span>≥ 100% <span class="lg-dot" style="background:var(--warn);margin-left:10px"></span>80–99% <span class="lg-dot" style="background:var(--bad);margin-left:10px"></span>&lt; 80% <span class="lg-dot" style="background:#94A3B8;margin-left:10px"></span>Belum ada target</div><div class="tvmap-info" id="tvmapInfo" hidden></div></div></div>';
+  }
+  const warnaPeta = (pc) => (pc === null || pc === undefined ? '#94A3B8' : pc >= 1 ? '#4ADE80' : pc >= 0.8 ? '#FBBF24' : '#F87171');
+  const nadaPeta = (pc) => (pc === null || pc === undefined ? 'abu' : pc >= 1 ? 'hijau' : pc >= 0.8 ? 'kuning' : 'merah');
+  /** Nominal kartu: miliar 1 desimal; di bawah 0,1 M ditulis dalam juta agar tidak tampil "0,0 M". */
+  const nomPeta = (n) => { const a = Math.abs(n || 0); return a >= 1e8 || a < 5e5 ? (a < 5e5 ? '0' : M(n)) : (n < 0 ? '-' : '') + Math.round(a / 1e6) + ' jt'; };
+  const IK_PETA = {
+    gedung: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8 14.2 4H9.8zM7 5h10v2H7zM6 8h12v11H6zm2.2 1.8v2h1.9v-2zm2.85 0v2h1.9v-2zm2.85 0v2h1.9v-2zM8.2 13v2h1.9v-2zm5.7 0v2h1.9v-2zm-2.85 0V19h1.9v-6zM4 20h16v2H4z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>',
+    kal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 2.5V7M16 2.5V7"/><path d="M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01" stroke-linecap="round" stroke-width="2.6"/></svg>'
+  };
+  const tglPeta = (d, b) => { const t = String(b.tgl || ''), p = d.periode; return t ? 's.d ' + +t.slice(8, 10) + ' ' + BLN[+t.slice(5, 7) - 1] + ' ' + t.slice(0, 4) : 's.d ' + BLN[p.M - 1] + ' ' + p.y; };
+  /** Lingkaran komposisi recoveries: KUR (biru) lalu NON KUR (kuning), searah jarum jam dari atas. */
+  function lingkarPeta(kur, non, total) {
+    const a = Math.max(0, kur), b = Math.max(0, non), t = a + b, R = 47, C = 2 * Math.PI * R, celah = a && b ? 1.6 : 0;
+    const busur = (dari, porsi, w, i) => (porsi > 0 ? '<circle class="pk-bs" cx="60" cy="60" r="' + R + '" fill="none" stroke="' + w + '" stroke-width="18" style="--c:' + C.toFixed(1) + ';animation-delay:' + (0.35 + i * 0.2) + 's" stroke-dasharray="' + Math.max(0.5, porsi * C - celah).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(' + (-90 + dari * 360).toFixed(2) + ' 60 60)"/>' : '');
+    return '<div class="pk-dn"><svg viewBox="0 0 120 120" role="img" aria-label="Komposisi recoveries"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="#E6ECF6" stroke-width="18"/>' + (t ? busur(0, a / t, '#0A8FFB', 0) + busur(a / t, b / t, '#FFC20E', 1) : '') + '</svg><div><b>' + nomPeta(total) + '</b><span>Total<br>Recoveries</span></div></div>';
+  }
+  function kartuPeta(d, b) {
+    const u = b.u, r = { KUR: u.KUR.sea.r, NON: u.NON.sea.r, GAB: u.GAB.sea.r }, tot = Math.max(0, r.KUR) + Math.max(0, r.NON);
+    const porsi = (k) => (tot ? P(Math.max(0, r[k]) / tot) : '–');
+    const baris = (k, i) => '<div class="pk-r ' + k.toLowerCase() + '" style="animation-delay:' + (0.12 + i * 0.09).toFixed(2) + 's"><b>' + (k === 'GAB' ? 'GABUNGAN' : KN[k]) + '</b><i></i><strong>' + nomPeta(r[k]) + '</strong><em' + (k === 'GAB' ? ' class="' + nadaPeta(u.GAB.sea.pct) + '"' : '') + '>' + P(u[k].sea.pct) + '</em></div>';
+    const daftar = (k) => {
+      const l = d.peta.kolom.map((x, i) => ({ x, v: b.p[i] || 0 })).filter((o) => o.x.kat === k && (o.x.nama !== 'Tanpa rincian' || o.v));
+      return '<div class="pk-l ' + k.toLowerCase() + (l.length > 8 ? ' padat' : '') + '"><h4>' + KN[k] + '<b>' + nomPeta(r[k]) + '</b></h4><ul>' + l.map((o) => '<li><i></i><span>' + esc(k === 'KUR' && !/^(bank|tanpa)/i.test(o.x.nama) ? 'Bank ' + o.x.nama : o.x.nama) + '</span><b>' + nomPeta(o.v) + '</b></li>').join('') + '</ul><div class="pk-t">Total ' + KN[k] + '<b>' + nomPeta(r[k]) + '</b></div></div>';
+    };
+    return '<div class="pk-in"><div class="pk-h"><span class="pk-ic">' + IK_PETA.gedung + '</span><b>' + esc(b.nama) + '</b></div>' +
+      '<div class="pk-m"><span>' + IK_PETA.pin + esc(b.kota ? 'KC ' + b.kota : b.roNama || '') + '</span><i></i><span>' + IK_PETA.kal + esc(tglPeta(d, b)) + '</span></div>' +
+      '<div class="pk-3">' + ['KUR', 'NON', 'GAB'].map(baris).join('') + '</div>' +
+      '<div class="pk-b' + (b.p ? '' : ' ringkas') + '"><div class="pk-d">' + lingkarPeta(r.KUR, r.NON, r.GAB) + '<div class="pk-lg"><div><i style="background:#0A8FFB"></i>KUR<span>: ' + nomPeta(r.KUR) + ' (' + porsi('KUR') + ')</span></div><div><i style="background:#FFC20E"></i>NON KUR<span>: ' + nomPeta(r.NON) + ' (' + porsi('NON') + ')</span></div></div></div>' +
+      (b.p ? daftar('KUR') + daftar('NON') : '') + '</div></div><i class="pk-ekor"></i>';
   }
   async function petaInit(el, d) {
     const box = $('#tvmap', el); if (!box) return;
     if (!window.L) { try { await new Promise((ok, no) => { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet.css'; D.head.appendChild(l); const s = D.createElement('script'); s.src = 'vendor/leaflet.js'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); } catch (e) { box.innerHTML = '<div class="tv-msg">Peta tidak dapat dimuat.</div>'; return; } }
-    if (S.map) { S.map.remove(); S.map = null; }
-    const L = window.L, map = L.map(box, { zoomControl: true, attributionControl: true }).setView([-2.3, 117.5], 5);
+    if (!el.isConnected) return;                                    // slide sudah berganti saat pustaka peta dimuat
+    const L = window.L, NAS = [[-2.3, 117.5], 5], map = L.map(box, { zoomControl: true, attributionControl: true }).setView(NAS[0], NAS[1]);
     // Peta dasar OpenStreetMap (tanpa API key). Atribusi wajib menurut kebijakan OSM; tema gelap memakai filter CSS di tv.css.
     map.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
-    const mx = Math.max.apply(null, d.nasional.bo.map((b) => b.u.GAB.sea.r).concat([1]));
-    d.nasional.bo.forEach((b) => { if (!b.lat || !b.lng) return; const pc = b.u.GAB.sea.pct, c = pc === null ? '#94A3B8' : pc >= 1 ? '#4ADE80' : pc >= 0.8 ? '#FBBF24' : '#F87171'; L.circleMarker([b.lat, b.lng], { radius: 5 + 22 * Math.sqrt(Math.max(0, b.u.GAB.sea.r) / mx), color: c, weight: 1.5, fillColor: c, fillOpacity: 0.45 }).addTo(map).bindTooltip('<b>' + esc(b.nama) + '</b><br>' + M(b.u.GAB.sea.r) + ' · ' + P(pc)); });
+    el._peta = map; S.map = map; setTimeout(() => { if (el._peta) map.invalidateSize(); }, 300);
+    // data fokus (dengan rincian produk) menggantikan data nasional untuk kantor yang sama
+    const f = fokusPeta(d), semua = {}, wadah = box.parentNode;
+    d.nasional.bo.forEach((b) => { semua[b.kode] = b; }); if (f) f.unit.forEach((b) => { semua[b.kode] = b; });
+    const daftar = Object.keys(semua).map((k) => semua[k]), mx = Math.max.apply(null, daftar.map((b) => b.u.GAB.sea.r).concat([1])), bulat = {};
+    let sorot = '', urut = '', aktif = '', kartu = null, pin = null, dekat = false;
+    const milik = {}; if (f) f.unit.forEach((b) => { milik[b.kode] = 1; });
+    const gaya = (k) => { if (bulat[k]) bulat[k].setStyle(dekat && !milik[k] ? { opacity: 0.45, fillOpacity: 0.12 } : { opacity: 1, fillOpacity: 0.45 }); };      // setelah zoom, kantor di luar fokus diredupkan
+    daftar.forEach((b) => {
+      if (!b.lat || !b.lng) return;
+      const pc = b.u.GAB.sea.pct, c = warnaPeta(pc);
+      const o = (bulat[b.kode] = L.circleMarker([b.lat, b.lng], { radius: 5 + 22 * Math.sqrt(Math.max(0, b.u.GAB.sea.r) / mx), color: c, weight: 1.5, fillColor: c, fillOpacity: 0.45 }).addTo(map));
+      if (!d.peta) { o.bindTooltip('<b>' + esc(b.nama) + '</b><br>' + M(b.u.GAB.sea.r) + ' · ' + P(pc)); return; }      // server lama: tooltip biasa
+      o.on('mouseover click', () => { sorot = b.kode; segar(); }).on('mouseout', () => { if (sorot === b.kode) { sorot = ''; segar(); } });
+    });
     // semua BO tanpa target & realisasi → beri tahu bahwa datanya belum diimpor (gelembung abu-abu)
     const ada = d.nasional.bo.some((b) => b.u.GAB.sea.pct !== null || b.u.GAB.sea.r > 0), info = $('#tvmapInfo', el);
-    if (info && !ada) { info.hidden = false; info.textContent = 'Belum ada data realisasi & target untuk periode ini. Impor lewat menu Pengaturan › Impor Data.'; }
-    S.map = map; setTimeout(() => map.invalidateSize(), 300);
+    if (info && !ada && !f) { info.hidden = false; info.textContent = 'Belum ada data realisasi & target untuk periode ini. Impor lewat menu Pengaturan › Impor Data.'; }
+
+    // ---- kartu kinerja: ditempel di atas peta, di sisi yang lebih lapang, ekornya menunjuk kantor
+    function letak() {
+      if (!kartu) return;
+      const b = semua[aktif], W = wadah.clientWidth, H = wadah.clientHeight, w = kartu.offsetWidth, h = kartu.offsetHeight, titik = b.lat && b.lng ? map.latLngToContainerPoint([b.lat, b.lng]) : null;
+      const luar = !titik || titik.x < -20 || titik.x > W + 20 || titik.y < -20 || titik.y > H + 20;
+      kartu.classList.toggle('tanpa-ekor', luar);
+      if (luar) { kartu.style.left = Math.round((W - w) / 2) + 'px'; kartu.style.top = Math.round((H - h) / 2) + 'px'; return; }
+      const kiri = titik.x > W / 2, jarak = (pin && pin._r) || 26;
+      kartu.classList.toggle('kiri', kiri); kartu.classList.toggle('kanan', !kiri);
+      const top = Math.max(8, Math.min(H - h - 8, titik.y - h * 0.42)), x = kiri ? titik.x - jarak - w : titik.x + jarak, ey = Math.max(70, Math.min(h - 40, titik.y - top));
+      kartu.style.left = Math.round(Math.max(6, Math.min(W - w - 6, x))) + 'px'; kartu.style.top = Math.round(top) + 'px'; kartu.style.setProperty('--ey', Math.round(ey) + 'px');
+    }
+    function lepas() {
+      if (kartu) { const k = kartu; kartu = null; k.classList.add('tutup'); setTimeout(() => k.remove(), 260); }
+      if (pin) { pin.remove(); pin = null; }
+      gaya(aktif);
+      aktif = '';
+    }
+    /** Tampilkan kartu kantor yang disorot kursor; bila tidak ada, kartu yang sedang dibuka urutan animasi. */
+    function segar() {
+      const k = sorot || urut; if (k === aktif) return;
+      lepas(); if (!k || !el.isConnected) return;
+      aktif = k; const b = semua[k];
+      if (b.lat && b.lng) {
+        const r = sorot && k !== urut ? 20 : f && f.fokus === 'BO' ? 52 : 34;
+        pin = L.marker([b.lat, b.lng], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'pk-pin', iconSize: [r * 2, r * 2], html: '<span class="pk-cc' + (r > 20 ? ' denyut' : '') + '" style="--w:' + warnaPeta(b.u.GAB.sea.pct) + '"></span><span class="pk-tt">' + IK_PETA.pin + '</span>' }) }).addTo(map);
+        pin._r = r; if (r > 20) bulat[k].setStyle({ opacity: 0, fillOpacity: 0 });
+      }
+      kartu = D.createElement('div'); kartu.className = 'pk'; kartu.dataset.kode = k; kartu.innerHTML = kartuPeta(d, b); wadah.appendChild(kartu); letak();
+    }
+    map.on('move zoom viewreset resize', letak);
+
+    // ---- urutan animasi BO/RO. Pembukaan (zoom + kartu pertama) selalu berjalan; pergantian kartu ikut berhenti saat jeda/kursor di layar.
+    if (!f) return;
+    const berlokasi = f.unit.filter((b) => b.lat && b.lng), tahan = tahanKartu(d);
+    let tangan = false; map.on('dragstart', () => { tangan = true; }); box.addEventListener('wheel', () => { tangan = true; }, { passive: true }); $$('.leaflet-control-zoom a', box).forEach((a) => a.addEventListener('click', () => { tangan = true; }));
+    const mendekat = () => {
+      dekat = true; Object.keys(bulat).forEach((k) => { if (k !== aktif) gaya(k); });
+      if (tangan || !berlokasi.length) return;
+      const W = map.getSize().x, dtk = PETA.terbang / 1000;
+      let z, pusat;
+      if (f.unit.length === 1) { const b = berlokasi[0]; z = 11; pusat = map.unproject(map.project([b.lat, b.lng], z).subtract([W * 0.17, 0]), z); }      // kantor di kanan tengah, kartu di kirinya
+      else { const bts = L.latLngBounds(berlokasi.map((b) => [b.lat, b.lng])); z = Math.min(10, map.getBoundsZoom(bts, false, L.point(140, 110))); pusat = map.unproject(map.project(bts.getSouthWest(), z).add(map.project(bts.getNorthEast(), z)).divideBy(2), z); }
+      if (reduce) map.setView(pusat, z, { animate: false }); else map.flyTo(pusat, z, { duration: dtk, easeLinearity: 0.2 });
+    };
+    const babak = [[PETA.nas, mendekat]]; let t = PETA.nas + PETA.terbang + PETA.tunggu;
+    f.unit.forEach((b, i) => { babak.push([t, () => { urut = b.kode; segar(); }]); t += tahan; if (i < f.unit.length - 1) { babak.push([t, () => { urut = ''; segar(); }]); t += PETA.ganti; } });
+    let waktu = 0, ke = 0, lalu = 0;
+    const jalan = (n) => {
+      if (!el.isConnected || !el._peta) return;
+      const dt = lalu ? Math.min(200, n - lalu) : 0; lalu = n;
+      if (ke < 2 || !(S.paused || S.hover)) waktu += dt;
+      while (ke < babak.length && waktu >= babak[ke][0]) babak[ke++][1]();
+      if (ke < babak.length) requestAnimationFrame(jalan);
+    };
+    requestAnimationFrame(jalan);
   }
   function sTabelBO(d) {
     const ro = d.nasional.ro.slice().sort((a, b) => a.kode.localeCompare(b.kode)), bo = d.nasional.bo, c = (u) => '<td>' + fM(u.mtd.r) + '</td><td style="color:' + warna(u.mtd.pct) + '">' + P(u.mtd.pct) + '</td>';
@@ -211,15 +319,15 @@
     sl.push({ n: 'Pencapaian per Regional Office', f: () => sRO(d) });
     sl.push({ n: 'Pencapaian per Branch Office', f: () => sBO1020(d), after: (el) => { isi10(el, d, 'GAB'); const ks = ['GAB', 'KUR', 'NON']; let i = 0; clearInterval(S.tabT); S.tabT = setInterval(() => { if (S.paused || S.hover) return; i = (i + 1) % 3; isi10(el, d, ks[i]); }, Math.max(3000, S.dur / 3)); el.querySelector('.tabs10').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) isi10(el, d, b.dataset.tab); }; } });
     sl.push({ n: 'Peringkat Lengkap Branch Office', kali: d.nasional.bo.length > 20 ? 2 : 1, f: () => sBOFull(d), after: (el) => { isiBO(el, d, 'GAB'); $('.bo11-tab', el).onclick = (e) => { const t = e.target.closest('[data-tabbo]'); if (t) isiBO(el, d, t.dataset.tabbo); }; } });
-    sl.push({ n: 'Peta Kinerja Branch Office', f: () => sPeta(), after: (el) => petaInit(el, d) });
+    sl.push({ n: 'Peta Kinerja Branch Office', lbl: fokusPeta(d) ? d.peta.nama : '', lama: lamaPeta(d), f: () => sPeta(d), after: (el) => petaInit(el, d) });
     sl.push({ n: 'Rincian per BO per RO', f: () => sTabelBO(d), after: gulir });
     if (d.leaderboard) sl.push({ n: 'Leaderboard & Reward', f: () => sLb(d) });
     (d.unit || []).forEach((u) => sl.push({ n: 'Kinerja ' + u.nama, lbl: u.nama, f: () => sUnit(d, u) }));
     if (d.akses) sl.push({ n: 'Monitoring Akses', lbl: d.unitLabel, f: () => sAkses(d), after: gulir });
     return sl;
   }
-  /** Durasi slide aktif: slide berdaftar panjang (peringkat lengkap BO) tampil 2× lebih lama agar sempat terbaca saat bergulir. */
-  const durNow = () => S.dur * ((S.slides[S.idx] || {}).kali || 1);
+  /** Durasi slide aktif: slide berdaftar panjang (peringkat lengkap BO) tampil 2× lebih lama agar sempat terbaca saat bergulir; slide peta BO/RO selama seluruh kartunya tampil. */
+  const durNow = () => { const s = S.slides[S.idx] || {}; return Math.max(s.lama || 0, S.dur * (s.kali || 1)); };
   function gulir(el) {
     $$('.scroller', el).forEach((sc) => {
       const tok = (sc._gulir = (sc._gulir || 0) + 1);
@@ -252,7 +360,7 @@
     Array.from(body.children).forEach((c) => { if (c.classList.contains('tv-msg')) c.remove(); });
     labelUnit(sl);
     el.innerHTML = sl.f(); body.appendChild(el);
-    requestAnimationFrame(() => { el.classList.add('on'); if (old) { old.classList.remove('on'); setTimeout(() => { if (S.map && old.querySelector('#tvmap')) { S.map.remove(); S.map = null; } old.remove(); }, 520); } });
+    requestAnimationFrame(() => { el.classList.add('on'); if (old) { old.classList.remove('on'); setTimeout(() => { if (old._peta) { const m = old._peta; old._peta = null; m.remove(); if (S.map === m) S.map = null; } old.remove(); }, 520); } });
     hitungNaik(el); if (sl.after) setTimeout(() => sl.after(el), 30);
     $('#dots').innerHTML = S.slides.map((s, k) => '<button data-i="' + k + '" data-n="' + esc(s.n) + '" class="' + (k === S.idx ? 'on' : '') + '" aria-label="' + esc(s.n) + '"></button>').join('');
     $('#stat').textContent = (S.idx + 1) + ' / ' + n + ' · ' + sl.n;

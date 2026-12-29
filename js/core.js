@@ -4,9 +4,9 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.7.2';
+  const VERSI = '3.8.0';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.7.2';
+  const BACKEND_MIN = '3.8.0';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
@@ -673,7 +673,7 @@
         mulaiApp();
       } catch (er) { $('#lmsg').textContent = String(er.message || '').replace(/Nama pengguna/g, 'Username').replace(/nama pengguna/g, 'username').replace(/Kata sandi/g, 'Password').replace(/kata sandi/g, 'password'); sibuk(b, false); }
     };
-    setTimeout(() => { const f = unLama ? $('#lp') : $('#lu'); if (f) f.focus(); }, 50);
+    setTimeout(() => { const f = unLama ? $('#lp') : $('#lu'); if (f && !/^(INPUT|BUTTON)$/.test((D.activeElement || {}).tagName)) f.focus(); }, 50);   // jangan merebut kursor bila pengguna sudah mulai mengisi
     hangatkan();
   }
   function gantiSandiWajib() { if (!$('.modal [data-gs]')) gantiSandi(true); }
