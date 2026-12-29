@@ -28,17 +28,17 @@
   // =========================================================== HALAMAN ANGGARAN
   A.pages.anggaran = {
     judul: 'Anggaran',
-    render(el, args, aktif) { return isKP() && args[0] !== 'unit' ? halPusat(el, aktif) : halUnit(el, aktif); }
+    render(el, args, aktif) { return !isKP() || args[0] === 'unit' ? halUnit(el, aktif) : args[0] === 'kp' ? halKeluarKP(el, aktif) : halPusat(el, aktif); }
   };
   A.pages.anggaran.muat = () => (isKP() ? [['anggaran.pusat', { tahun: thAwal() }]] : [['anggaran.list', { tahun: thAwal(), ro: '', bo: '', status: '' }]]);
-  const tabKP = (on) => (isKP() ? '<div class="seg navy agp-tab" role="tablist"><button data-hal="" class="' + (on ? '' : 'on') + '">Anggaran Pusat</button><button data-hal="unit" class="' + (on ? 'on' : '') + '">Anggaran BO & RO</button></div>' : '');
+  const tabKP = (on) => (isKP() ? '<div class="seg navy agp-tab" role="tablist">' + [['', 'Anggaran Pusat'], ['kp', 'Pengeluaran KP'], ['unit', 'Anggaran BO & RO']].map((x) => '<button data-hal="' + x[0] + '" class="' + (on === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>' : '');
   const pindahTab = (e) => { const b = e.target.closest('[data-hal]'); if (!b) return false; location.hash = '#/anggaran' + (b.dataset.hal ? '/' + b.dataset.hal : ''); return true; };
 
   // ---------- BO, RO, dan tab "Anggaran BO & RO" milik KP
   function halUnit(el, aktif) {
     const me = A.boot.me, st = { tahun: thAwal(), ro: '', bo: '', status: '' }, bisaAju = !isKP(), milik = (a) => bisaAju && a.Kode_Unit === me.unit;
     el.innerHTML = '<div class="page-h"><div><h1>Anggaran</h1><p>' + (isBO() ? 'Ajukan anggaran ke RO dengan memo Digioffice, pakai, lalu pertanggungjawabkan. Mata anggaran ditentukan KP.' : isRO() ? 'Anggaran RO Anda diajukan ke KP. Pertanggungjawaban BO binaan Anda setujui dulu sebelum diteruskan ke KP.' : 'Pagu, pengajuan, pertanggungjawaban, serapan, dan efektivitas anggaran BO & RO.') + '</p></div><div class="acts">' +
-      (bisaAju ? '<button class="btn pri lg" data-a="ajukan">' + ic('plus', 'sm') + (isRO() ? 'Ajukan Anggaran RO' : 'Ajukan Anggaran') + '</button>' : '<a class="btn" data-a="pagu" href="#/pengaturan/anggaran/unit">' + ic('sliders', 'sm') + 'Atur Pagu BO & RO</a>') + '</div></div>' + tabKP(true) +
+      (bisaAju ? '<button class="btn pri lg" data-a="ajukan">' + ic('plus', 'sm') + (isRO() ? 'Ajukan Anggaran RO' : 'Ajukan Anggaran') + '</button>' : '<a class="btn" data-a="pagu" href="#/pengaturan/anggaran/unit">' + ic('sliders', 'sm') + 'Atur Pagu BO & RO</a>') + '</div></div>' + tabKP('unit') +
       '<div class="card"><div class="filters"><div class="fld"><label>Tahun</label><select class="inp" id="th">' + tahunOpsi(st.tahun) + '</select></div>' + (isBO() ? '' : A.filterUnitHtml(st, { produk: false })) + '<div class="fld"><label>Status</label><select class="inp" id="sts"><option value="">Semua</option>' + STATUS.map((s) => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select></div></div></div><div id="isi" class="mt">' + skel(6) + '</div>';
     let D0 = null;
     $('#th', el).onchange = (e) => { st.tahun = +e.target.value; muat(); };
@@ -173,48 +173,108 @@
 
   // =========================================================== KLASIFIKASI MATA ANGGARAN (KP)
   const kiniPusat = (tahun, fresh) => get('anggaran.pusat', { tahun }, { ttl: fresh ? 0 : 30, solo: true });
+  /** Baris pilihan COB → mata → sub mata anggaran + nominal, dengan saldo sebelum & sesudah. klas = klasifikasi yang sudah tersimpan pada tahun P. */
+  function editorKlas(box, P, klas, nominal, saatUbah) {
+    let semua = [], lama = {}, total = Math.round(num(nominal)), baris = [];
+    const by = (k) => semua.filter((x) => x.kode === k)[0], jumlah = () => baris.reduce((t, b) => t + num(b.n), 0);
+    const pakaiPusat = (p, simpanan) => {
+      semua = []; lama = {}; p.cob.forEach((c) => c.mata.forEach((t) => t.sub.forEach((s) => { if (s.aktif) semua.push({ kode: s.kode, cob: c.cob, mata: t.mata, sub: s.nama, saldo: s.saldo, pagu: s.pagu, mt: t }); })));
+      (simpanan || []).forEach((k) => (lama[k.kode] = (lama[k.kode] || 0) + k.nominal));
+    };
+    pakaiPusat(P, klas);
+    baris = (klas || []).length ? klas.map((k) => { const x = by(k.kode); return { cob: x ? x.cob : '', mata: x ? x.mata : '', kode: x ? k.kode : '', n: k.nominal }; }) : [{ cob: '', mata: '', kode: '', n: total }];
+    const opsi = (l, v, ph) => '<option value="">' + ph + '</option>' + l.map((x) => '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join(''), unik = (l) => l.filter((x, i) => l.indexOf(x) === i);
+    const ketSaldo = (b) => {
+      const x = by(b.kode); if (!x) return '';
+      // sub tanpa pagu sendiri memakai saldo mata anggarannya
+      const sendiri = x.pagu !== 0 || !x.mt.pagu, s0 = (sendiri ? x.saldo : x.mt.saldo) + (sendiri ? lama[b.kode] || 0 : Object.keys(lama).reduce((t, k) => t + (by(k) && by(k).mt === x.mt ? lama[k] : 0), 0));
+      const pakai = baris.reduce((t, y) => t + ((sendiri ? y.kode === b.kode : by(y.kode) && by(y.kode).mt === x.mt) ? num(y.n) : 0), 0), s1 = s0 - pakai;
+      return 'Saldo ' + (sendiri ? 'sub' : 'mata') + ' anggaran: <b>' + rp(s0) + '</b> → <b class="' + (s1 < 0 ? 'bad' : '') + '">' + rp(s1) + '</b>' + (s1 < 0 ? ' <span class="bad">(melebihi pagu)</span>' : '');
+    };
+    const teksTotal = () => { const beda = total - jumlah(); return !total ? '' : beda ? '<span class="bad">' + (beda > 0 ? 'Belum terbagi ' : 'Kelebihan ') + rp(Math.abs(beda)) + '</span>' : baris.every((b) => b.kode) ? '<span class="good">✓ Total sesuai</span>' : ''; };
+    const isiKet = () => { $$('.ag-kl', box).forEach((r, i) => { $('.ag-kl-s', r).innerHTML = ketSaldo(baris[i]); }); saatUbah(teksTotal()); };
+    box.innerHTML = '<div data-baris></div><button type="button" class="btn sm" data-bagi>' + ic('plus', 'sm') + 'Bagi ke mata anggaran lain</button>';
+    const gambar = () => {
+      $('[data-baris]', box).innerHTML = baris.map((b, i) => '<div class="ag-kl" data-i="' + i + '"><div class="fld"><label>COB</label><select class="inp" data-p="cob" aria-label="COB">' + opsi(COB.map((c) => [c, c]), b.cob, 'Pilih…') + '</select></div><div class="fld"><label>Mata anggaran</label><select class="inp" data-p="mata" aria-label="Mata anggaran"' + (b.cob ? '' : ' disabled') + '>' + opsi(unik(semua.filter((x) => x.cob === b.cob).map((x) => x.mata)).map((x) => [x, x]), b.mata, 'Pilih…') + '</select></div><div class="fld"><label>Sub mata anggaran</label><select class="inp" data-p="kode" aria-label="Sub mata anggaran"' + (b.mata ? '' : ' disabled') + '>' + opsi(semua.filter((x) => x.cob === b.cob && x.mata === b.mata).map((x) => [x.kode, x.sub]), b.kode, 'Pilih…') + '</select></div>' +
+        '<div class="fld"><label>Nominal (Rp)</label><input class="inp num" inputmode="numeric" data-p="n" aria-label="Nominal" value="' + (b.n ? A.ribu(b.n) : '') + '"' + (baris.length === 1 ? ' readonly' : '') + '></div>' + (baris.length > 1 ? '<button type="button" class="icon-btn" data-hps aria-label="Hapus baris">' + ic('trash', 'sm') + '</button>' : '') + '<div class="ag-kl-s small muted"></div></div>').join('');
+      isiKet();
+    };
+    box.addEventListener('change', (e) => { const s = e.target.closest('select[data-p]'); if (!s) return; const i = s.closest('.ag-kl').dataset.i, b = baris[+i], p = s.dataset.p; b[p] = s.value; if (p === 'cob') { b.mata = ''; b.kode = ''; } if (p === 'mata') { b.kode = ''; const l = semua.filter((x) => x.cob === b.cob && x.mata === b.mata); if (l.length === 1) b.kode = l[0].kode; } gambar(); const n = $('.ag-kl[data-i="' + i + '"] [data-p="' + p + '"]', box); if (n) n.focus(); });
+    box.addEventListener('input', (e) => { const i = e.target.closest('input[data-p="n"]'); if (!i) return; const v = i.value.replace(/\D/g, ''); i.value = v ? A.ribu(v) : ''; baris[+i.closest('.ag-kl').dataset.i].n = num(v); isiKet(); });
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('[data-bagi]')) { baris.push({ cob: '', mata: '', kode: '', n: Math.max(0, total - jumlah()) }); return gambar(); }
+      const h = e.target.closest('[data-hps]'); if (h) { baris.splice(+h.closest('.ag-kl').dataset.i, 1); if (baris.length === 1) baris[0].n = total; gambar(); }
+    });
+    gambar();
+    return {
+      by, pakai: (x) => { baris[0] = { cob: x.cob, mata: x.mata, kode: x.kode, n: baris[0].n }; gambar(); },
+      total: (n) => { total = Math.round(num(n)); if (baris.length === 1) baris[0].n = total; gambar(); },
+      pusat: (p, simpanan) => { pakaiPusat(p, simpanan); baris.forEach((b) => { if (!by(b.kode)) { b.cob = b.mata = b.kode = ''; } }); gambar(); },
+      periksa: (sebutan) => (baris.some((b) => !b.kode) ? 'Pilih COB, mata anggaran, dan sub mata anggaran di setiap baris.' : baris.some((b) => !(num(b.n) > 0)) ? 'Nominal setiap baris harus lebih dari 0.' : jumlah() !== total ? 'Total klasifikasi ' + rp(jumlah()) + ' harus sama dengan ' + sebutan + ' ' + rp(total) + '.' : ''),
+      nilai: () => baris.map((b) => ({ kode: b.kode, nominal: num(b.n) }))
+    };
+  }
   /** Pilih mata & sub mata anggaran untuk satu LPJ. o: {tahun, unitNama, judul, nominal, pdf, memo, klas, tombol, catatan} → {klasifikasi, catatan} | null */
   A.klasifikasiAnggaran = (o) => new Promise((res) => {
     const m = modal({ title: 'Klasifikasi Mata Anggaran', size: 'wide', noFocus: true, body: skel(4), foot: '<span class="small ag-tot" style="margin-right:auto"></span><button class="btn" data-x>Batal</button><button class="btn pri" data-ok disabled>' + esc(o.tombol || 'Simpan') + '</button>', onClose: () => res(null) });
     kiniPusat(o.tahun).then((P) => {
-      const semua = []; P.cob.forEach((c) => c.mata.forEach((t) => t.sub.forEach((s) => { if (s.aktif) semua.push({ kode: s.kode, cob: c.cob, mata: t.mata, sub: s.nama, saldo: s.saldo, pagu: s.pagu, mt: t }); })));
-      const by = (k) => semua.filter((x) => x.kode === k)[0], total = Math.round(num(o.nominal)), lama = {}; (o.klas || []).forEach((k) => (lama[k.kode] = (lama[k.kode] || 0) + k.nominal));
-      const baris = (o.klas || []).length ? o.klas.map((k) => { const x = by(k.kode); return { cob: x ? x.cob : '', mata: x ? x.mata : '', kode: x ? k.kode : '', n: k.nominal }; }) : [{ cob: '', mata: '', kode: '', n: total }];
-      let akhir = null; try { akhir = by(A.store.get('ag_klas_akhir', '')); } catch (e) { }
-      const opsi = (l, v, ph) => '<option value="">' + ph + '</option>' + l.map((x) => '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join(''), unik = (l) => l.filter((x, i) => l.indexOf(x) === i);
-      const ketSaldo = (b) => {
-        const x = by(b.kode); if (!x) return '';
-        // sub tanpa pagu sendiri memakai saldo mata anggarannya
-        const sendiri = x.pagu !== 0 || !x.mt.pagu, s0 = (sendiri ? x.saldo : x.mt.saldo) + (sendiri ? lama[b.kode] || 0 : Object.keys(lama).reduce((t, k) => t + (by(k) && by(k).mt === x.mt ? lama[k] : 0), 0));
-        const pakai = baris.reduce((t, y) => t + ((sendiri ? y.kode === b.kode : by(y.kode) && by(y.kode).mt === x.mt) ? num(y.n) : 0), 0), s1 = s0 - pakai;
-        return 'Saldo ' + (sendiri ? 'sub' : 'mata') + ' anggaran: <b>' + rp(s0) + '</b> → <b class="' + (s1 < 0 ? 'bad' : '') + '">' + rp(s1) + '</b>' + (s1 < 0 ? ' <span class="bad">(melebihi pagu)</span>' : '');
-      };
-      const isiKet = () => { $$('.ag-kl', m.body).forEach((r, i) => { $('.ag-kl-s', r).innerHTML = ketSaldo(baris[i]); }); const t = baris.reduce((s, b) => s + num(b.n), 0), beda = total - t; $('.ag-tot', m.el).innerHTML = beda ? '<span class="bad">' + (beda > 0 ? 'Belum terbagi ' : 'Kelebihan ') + rp(Math.abs(beda)) + '</span>' : baris.every((b) => b.kode) ? '<span class="good">✓ Total sesuai realisasi</span>' : ''; };
-      const gambar = () => {
-        $('#kl', m.body).innerHTML = baris.map((b, i) => '<div class="ag-kl" data-i="' + i + '"><div class="fld"><label>COB</label><select class="inp" data-p="cob">' + opsi(COB.map((c) => [c, c]), b.cob, 'Pilih…') + '</select></div><div class="fld"><label>Mata anggaran</label><select class="inp" data-p="mata"' + (b.cob ? '' : ' disabled') + '>' + opsi(unik(semua.filter((x) => x.cob === b.cob).map((x) => x.mata)).map((x) => [x, x]), b.mata, 'Pilih…') + '</select></div><div class="fld"><label>Sub mata anggaran</label><select class="inp" data-p="kode"' + (b.mata ? '' : ' disabled') + '>' + opsi(semua.filter((x) => x.cob === b.cob && x.mata === b.mata).map((x) => [x.kode, x.sub]), b.kode, 'Pilih…') + '</select></div>' +
-          '<div class="fld"><label>Nominal (Rp)</label><input class="inp num" inputmode="numeric" data-p="n" value="' + (b.n ? A.ribu(b.n) : '') + '"' + (baris.length === 1 ? ' readonly' : '') + '></div>' + (baris.length > 1 ? '<button type="button" class="icon-btn" data-hps aria-label="Hapus baris">' + ic('trash', 'sm') + '</button>' : '') + '<div class="ag-kl-s small muted"></div></div>').join('');
-        isiKet();
-      };
-      m.body.innerHTML = '<div class="box ag-kl-h" style="margin-top:0"><div><b>' + esc(o.judul) + '</b><div class="small muted">' + esc(o.unitNama || '') + (o.memo ? ' · memo ' + esc(o.memo) : '') + '</div></div><div class="ag-kl-n"><span class="small muted">Realisasi</span><b>' + rp(total) + '</b></div>' + (o.pdf ? '<button class="btn sm" data-file="' + esc(o.pdf) + '">' + ic('doc', 'sm') + 'Memo LPJ</button>' : '') + '</div>' +
-        (akhir && !(o.klas || []).length ? '<button type="button" class="btn sm mt" data-akhir>' + ic('refresh', 'sm') + 'Pakai pilihan terakhir: ' + esc(klasTeks(akhir)) + '</button>' : '') +
-        '<div id="kl" class="mt"></div><button type="button" class="btn sm" data-bagi>' + ic('plus', 'sm') + 'Bagi ke mata anggaran lain</button>' + (o.catatan === false ? '' : '<div class="fld mt"><label>Catatan (opsional)</label><textarea class="inp" rows="2" id="klCat"></textarea></div>') + '<div class="small bad mt-s" id="klErr" role="alert"></div>';
-      $('[data-ok]', m.el).disabled = false; gambar();
-      m.body.addEventListener('change', (e) => { const s = e.target.closest('select[data-p]'); if (!s) return; const b = baris[+s.closest('.ag-kl').dataset.i], p = s.dataset.p; b[p] = s.value; if (p === 'cob') { b.mata = ''; b.kode = ''; } if (p === 'mata') { b.kode = ''; const l = semua.filter((x) => x.cob === b.cob && x.mata === b.mata); if (l.length === 1) b.kode = l[0].kode; } $('#klErr', m.body).textContent = ''; const i = s.closest('.ag-kl').dataset.i; gambar(); const n = $('.ag-kl[data-i="' + i + '"] [data-p="' + p + '"]', m.body); if (n) n.focus(); });
-      m.body.addEventListener('input', (e) => { const i = e.target.closest('input[data-p="n"]'); if (!i) return; const v = i.value.replace(/\D/g, ''); i.value = v ? A.ribu(v) : ''; baris[+i.closest('.ag-kl').dataset.i].n = num(v); isiKet(); });
-      m.body.addEventListener('click', (e) => {
-        const f = e.target.closest('[data-file]'); if (f) return A.bukaBerkas(f.dataset.file);
-        if (e.target.closest('[data-akhir]')) { baris[0] = { cob: akhir.cob, mata: akhir.mata, kode: akhir.kode, n: baris[0].n }; return gambar(); }
-        if (e.target.closest('[data-bagi]')) { const t = baris.reduce((s, b) => s + num(b.n), 0); baris.push({ cob: '', mata: '', kode: '', n: Math.max(0, total - t) }); return gambar(); }
-        const h = e.target.closest('[data-hps]'); if (h) { baris.splice(+h.closest('.ag-kl').dataset.i, 1); if (baris.length === 1) baris[0].n = total; gambar(); }
-      });
+      m.body.innerHTML = '<div class="box ag-kl-h" style="margin-top:0"><div><b>' + esc(o.judul) + '</b><div class="small muted">' + esc(o.unitNama || '') + (o.memo ? ' · memo ' + esc(o.memo) : '') + '</div></div><div class="ag-kl-n"><span class="small muted">Realisasi</span><b>' + rp(o.nominal) + '</b></div>' + (o.pdf ? '<button class="btn sm" data-file="' + esc(o.pdf) + '">' + ic('doc', 'sm') + 'Memo LPJ</button>' : '') + '</div>' +
+        '<div data-akhir-w></div><div id="kl" class="mt"></div>' + (o.catatan === false ? '' : '<div class="fld mt"><label>Catatan (opsional)</label><textarea class="inp" rows="2" id="klCat"></textarea></div>') + '<div class="small bad mt-s" id="klErr" role="alert"></div>';
+      const ed = editorKlas($('#kl', m.body), P, o.klas, o.nominal, (t) => { $('.ag-tot', m.el).innerHTML = t; $('#klErr', m.body).textContent = ''; });
+      let akhir = null; try { akhir = ed.by(A.store.get('ag_klas_akhir', '')); } catch (e) { }
+      if (akhir && !(o.klas || []).length) $('[data-akhir-w]', m.body).innerHTML = '<button type="button" class="btn sm mt" data-akhir>' + ic('refresh', 'sm') + 'Pakai pilihan terakhir: ' + esc(klasTeks(akhir)) + '</button>';
+      $('[data-ok]', m.el).disabled = false;
+      m.body.addEventListener('click', (e) => { const f = e.target.closest('[data-file]'); if (f) return A.bukaBerkas(f.dataset.file); if (e.target.closest('[data-akhir]')) ed.pakai(akhir); });
       $('[data-ok]', m.el).onclick = () => {
-        const t = baris.reduce((s, b) => s + num(b.n), 0), er = baris.some((b) => !b.kode) ? 'Pilih COB, mata anggaran, dan sub mata anggaran di setiap baris.' : baris.some((b) => !(num(b.n) > 0)) ? 'Nominal setiap baris harus lebih dari 0.' : t !== total ? 'Total klasifikasi ' + rp(t) + ' harus sama dengan realisasi ' + rp(total) + '.' : '';
-        if (er) { $('#klErr', m.body).textContent = er; return; }
-        if (baris.length === 1) A.store.set('ag_klas_akhir', baris[0].kode);
-        const c = $('#klCat', m.body); m.el.remove(); res({ klasifikasi: baris.map((b) => ({ kode: b.kode, nominal: num(b.n) })), catatan: c ? c.value.trim() : '' });
+        const er = ed.periksa('realisasi'); if (er) { $('#klErr', m.body).textContent = er; return; }
+        const kl = ed.nilai(), c = $('#klCat', m.body); if (kl.length === 1) A.store.set('ag_klas_akhir', kl[0].kode);
+        m.el.remove(); res({ klasifikasi: kl, catatan: c ? c.value.trim() : '' });
       };
     }).catch((e) => { m.body.innerHTML = kosong('Gagal memuat mata anggaran', esc(e.message)); });
   });
+
+  // =========================================================== PENGELUARAN KANTOR PUSAT (KP)
+  /** Catat / ubah pengeluaran KP. r = baris dari pengeluaranKP.list atau rincian sub mata anggaran. */
+  function formKeluarKP(r, done) {
+    const m = modal({ title: r ? 'Ubah Pengeluaran KP' : 'Catat Pengeluaran KP', size: 'wide', noFocus: true, body: skel(5), foot: '<span class="small ag-tot" style="margin-right:auto"></span><button class="btn" data-x>Batal</button><button class="btn pri" data-ok disabled>' + (r ? 'Simpan Perubahan' : 'Simpan & Kurangi Saldo') + '</button>' });
+    let th = +String(r ? r.tgl : today()).slice(0, 4), ed = null; const th0 = r ? th : 0;
+    kiniPusat(th, true).then((P) => {
+      const f = buatForm([{ k: 'Tanggal', label: 'Tanggal pengeluaran', type: 'date', req: 1, max: today(), onChange: async (v) => { const y = +String(v).slice(0, 4); if (y < 2020 || y === th || !ed) return; th = y; try { const p = await kiniPusat(y); if (th === y) ed.pusat(p, y === th0 ? r.klas : null); } catch (e) { toast(e.message, 'bad'); } } },
+        { k: 'Nominal', label: 'Nominal (Rp)', type: 'money', req: 1, positif: 1, onChange: (v) => { if (ed) ed.total(v); } }, { k: 'Keperluan', label: 'Keperluan', type: 'textarea', req: 1, full: 1, rows: 2, ph: 'mis. Honorarium konsultan hukum perkara subrogasi' },
+        { k: 'Nomor_Memorandum', label: 'Nomor memorandum', req: 1 }, Object.assign(fieldPdf('PDF_Memorandum', 'Memorandum Digioffice / bukti pengeluaran (PDF)'), { full: 0 })],
+      r ? { Tanggal: r.tgl, Nominal: r.realisasi, Keperluan: r.keperluan, Nomor_Memorandum: r.memo, PDF_Memorandum: r.pdf } : { Tanggal: today() });
+      m.body.innerHTML = ''; m.body.appendChild(f.el); m.body.insertAdjacentHTML('beforeend', '<h3 class="ag-kl-j">Diambil dari mata anggaran</h3><div data-kl></div><div class="small bad mt-s" id="klErr" role="alert"></div>');
+      ed = editorKlas($('[data-kl]', m.body), P, r ? r.klas : null, r ? r.realisasi : 0, (t) => { $('.ag-tot', m.el).innerHTML = t; $('#klErr', m.body).textContent = ''; });
+      $('[data-ok]', m.el).disabled = false;
+      $('[data-ok]', m.el).onclick = async (e) => {
+        const sah = f.validate(), er = ed.periksa('nominal'); $('#klErr', m.body).textContent = sah ? er : ''; if (!sah || er) return;
+        A.sibuk(e.tombol = e.tombol || e.currentTarget, true);
+        try { await act('pengeluaranKP.simpan', Object.assign(f.values(), { ID: r ? r.id : '', klasifikasi: ed.nilai() })); m.close(); toast(r ? 'Pengeluaran diperbarui. Saldo disesuaikan.' : 'Pengeluaran tercatat. Saldo anggaran pusat berkurang.', 'good'); done(); } catch (x) { errForm(f, x); A.sibuk(e.tombol, false); }
+      };
+    }).catch((e) => { m.body.innerHTML = kosong('Gagal memuat mata anggaran', esc(e.message)); });
+  }
+  function halKeluarKP(el, aktif) {
+    const st = { tahun: thAwal() }; let D = null;
+    el.innerHTML = '<div class="page-h"><div><h1>Pengeluaran Kantor Pusat</h1><p>Biaya KP di luar anggaran BO & RO, langsung mengurangi saldo anggaran pusat.</p></div><div class="acts"><select class="inp" id="th" aria-label="Tahun anggaran" style="width:auto">' + tahunOpsi(st.tahun) + '</select><button class="btn pri" data-catat>' + ic('plus', 'sm') + 'Catat Pengeluaran</button></div></div>' + tabKP('kp') + '<div id="isi">' + skel(6) + '</div>';
+    $('#th', el).onchange = (e) => { st.tahun = +e.target.value; muat(); };
+    el.onclick = async (e) => {
+      if (pindahTab(e)) return;
+      if (e.target.closest('[data-catat]')) return formKeluarKP(null, muat);
+      const f = e.target.closest('[data-file]'); if (f) return A.bukaBerkas(f.dataset.file);
+      const b = e.target.closest('[data-kpa]'); if (!b) return; const r = D.rows.filter((x) => x.id === b.dataset.id)[0];
+      if (b.dataset.kpa === 'ubah') return formKeluarKP(r, muat);
+      const al = await A.mintaTeks('Batalkan pengeluaran', 'Alasan pembatalan', true, 'Batalkan Pengeluaran', '<p class="small" style="margin-top:0"><b>' + esc(r.keperluan) + '</b>, ' + rp(r.realisasi) + '. Saldo dikembalikan; catatannya tetap tersimpan sebagai riwayat.</p>'); if (al === null || al === undefined) return;
+      A.sibuk(b, true); try { await act('pengeluaranKP.batal', { ID: r.id, alasan: typeof al === 'object' ? al.teks : al }); toast('Pengeluaran dibatalkan. Saldo dikembalikan.', 'good'); muat(); } catch (x) { toast(x.message, 'bad'); A.sibuk(b, false); }
+    };
+    const muat = () => swr('pengeluaranKP.list', { tahun: st.tahun }, (d) => {
+      if (!aktif()) return; D = d; const t = d.total, k = (l, v, s) => '<div class="card metric"><span class="lab">' + l + '</span><div class="big">' + v + '</div><div class="sub">' + s + '</div></div>';
+      $('#isi', el).innerHTML = '<div class="grid g3 kpis ag-kp3">' + k('Pengeluaran KP ' + d.tahun, rp(t.nominal), t.n + ' pengeluaran' + (t.batal ? ', ' + t.batal + ' dibatalkan' : '')) + k('Dari anggaran KUR', rp(t.kur), t.nominal ? pct(t.kur / t.nominal) + ' dari pengeluaran KP' : '–') + k('Dari anggaran NON KUR', rp(t.non), t.nominal ? pct(t.non / t.nominal) + ' dari pengeluaran KP' : '–') + '</div>' +
+        '<div class="card mt"><div class="card-h"><h3>Daftar pengeluaran ' + d.tahun + '</h3></div>' + tabel([{ l: 'Tanggal', f: (r) => tgl(r.tgl, false) }, { l: 'Keperluan', f: (r) => '<div><span class="t-main">' + esc(r.keperluan) + '</span>' + (r.uji ? ' ' + pill('data uji', '') : '') + '<div class="t-sub">dicatat ' + esc(r.oleh) + (r.status === 'Dibatalkan' ? '' : r.ubahOleh ? ', diubah ' + esc(r.ubahOleh) : '') + '</div>' + (r.status === 'Dibatalkan' ? '<div class="t-sub">' + pill('Dibatalkan', 'bad') + ' ' + esc(r.alasan) + '</div>' : '') + '</div>' },
+          { l: 'Mata anggaran', f: (r) => '<div>' + r.klas.map((x) => '<div class="ag-kls">' + pill(x.cob, kls(x.cob)) + ' ' + esc(x.mata) + ' › ' + esc(x.sub) + (x.bagi ? ' <b class="tab-num">' + rp(x.nominal) + '</b>' : '') + '</div>').join('') + '</div>' }, { l: 'Nominal', n: 1, f: (r) => '<b>' + rp(r.realisasi) + '</b>' }, { l: 'Memo', f: (r) => (r.pdf ? '<button class="btn sm" data-file="' + esc(r.pdf) + '">' + ic('doc', 'sm') + esc(r.memo || 'PDF') + '</button>' : esc(r.memo)) },
+          { l: '', f: (r) => (r.status === 'Dibatalkan' ? '' : '<div class="ag-aksi"><button class="btn sm" data-kpa="ubah" data-id="' + esc(r.id) + '">Ubah</button><button class="btn sm danger" data-kpa="batal" data-id="' + esc(r.id) + '">Batalkan</button></div>') }], d.rows.map((r) => Object.assign({ _cls: r.status === 'Dibatalkan' ? 'ag-batal' : '' }, r)), { kosong: 'Belum ada pengeluaran KP ' + d.tahun, kosongKet: 'Tekan Catat Pengeluaran untuk mengisi, mis. konsultan hukum atau rapat kerja.' }) + '</div>';
+    }).catch((e) => { if (aktif()) $('#isi', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; });
+    muat();
+  }
 
   // =========================================================== INFORMASI ANGGARAN PUSAT (KP)
   const serapan = (o) => (o.pagu > 0 ? o.realisasi / o.pagu : null);
@@ -222,12 +282,13 @@
   const selisih = (n) => (n ? (n > 0 ? '+' : '−') + rp(Math.abs(n)) : 'Rp 0');
   function halPusat(el, aktif) {
     const st = { tahun: thAwal(), cob: '' }; let D = null;
-    el.innerHTML = '<div class="page-h"><div><h1>Informasi Anggaran Pusat</h1><p>Saldo tiap mata & sub mata anggaran, berkurang saat pertanggungjawaban BO & RO Anda setujui.</p></div><div class="acts"><select class="inp" id="th" aria-label="Tahun anggaran" style="width:auto">' + tahunOpsi(st.tahun) + '</select><a class="btn" href="#/pengaturan/anggaran/pusat">' + ic('sliders', 'sm') + 'Atur Pagu & Revisi</a></div></div>' + tabKP(false) + '<div id="isi">' + skel(8) + '</div>';
+    el.innerHTML = '<div class="page-h"><div><h1>Informasi Anggaran Pusat</h1><p>Saldo setelah LPJ BO & RO yang disetujui dan pengeluaran KP.</p></div><div class="acts"><select class="inp" id="th" aria-label="Tahun anggaran" style="width:auto">' + tahunOpsi(st.tahun) + '</select><a class="btn" href="#/pengaturan/anggaran/pusat">' + ic('sliders', 'sm') + 'Atur Pagu & Revisi</a><button class="btn pri" data-catat>' + ic('plus', 'sm') + 'Catat Pengeluaran KP</button></div></div>' + tabKP('') + '<div id="isi">' + skel(8) + '</div>';
     $('#th', el).onchange = (e) => { st.tahun = +e.target.value; muat(); };
     el.onclick = (e) => {
       if (pindahTab(e)) return;
       const c = e.target.closest('[data-cob]'); if (c) { st.cob = c.dataset.cob; $$('[data-cob]', el).forEach((x) => x.classList.toggle('on', x === c)); $('#mata', el).innerHTML = kartuMata(D, st.cob); return; }
       const s = e.target.closest('[data-sub]'); if (s) return rinciSub(st.tahun, s.dataset.sub, muat);
+      if (e.target.closest('[data-catat]')) return formKeluarKP(null, muat);
       if (e.target.closest('[data-belum]')) return belumKlas(D, muat);
       if (e.target.closest('[data-xls]')) return unduhPusat(D, e.target.closest('[data-xls]'));
     };
@@ -242,9 +303,9 @@
       !t.pagu ? '<div class="agp-kb warn">' + ic('info', 'sm') + '<span><b>Pagu anggaran pusat ' + d.tahun + ' belum diisi.</b> Isi pagu per mata atau sub mata anggaran agar saldo dapat dihitung.</span><a class="btn sm" href="#/pengaturan/anggaran/pusat">Isi pagu</a></div>' : '',
       kp.n ? '<div class="agp-kb info">' + ic('approve', 'sm') + '<span><b>' + kp.n + ' pertanggungjawaban menunggu Anda</b> senilai ' + rp(kp.nominal) + '. Pilih mata anggarannya saat menyetujui.</span><a class="btn sm" href="#/persetujuan/anggaran">Buka Persetujuan</a></div>' : '',
       d.belum.n ? '<div class="agp-kb warn">' + ic('alert', 'sm') + '<span><b>' + d.belum.n + ' pertanggungjawaban lama belum diklasifikasikan</b> senilai ' + rp(d.belum.nominal) + ', jadi belum mengurangi saldo.</span><button class="btn sm" data-belum>Klasifikasikan</button></div>' : '',
-      d.uji.n ? '<div class="agp-kb">' + ic('info', 'sm') + '<span>Angka termasuk <b>data uji</b> ' + rp(d.uji.nominal) + ' (' + d.uji.n + ' pertanggungjawaban). Hilang saat Data Uji dihapus.</span></div>' : ''].join('');
+      d.uji.n ? '<div class="agp-kb">' + ic('info', 'sm') + '<span>Angka termasuk <b>data uji</b> ' + rp(d.uji.nominal) + ' (' + d.uji.n + ' catatan). Hilang saat Data Uji dihapus.</span></div>' : ''].join('');
     return '<div class="agp-atas"><div class="agp-hero"><span class="lab">Saldo anggaran pusat ' + d.tahun + '</span><div class="agp-saldo">' + rp(t.saldo) + '</div><p>Pagu berlaku <b>' + rp(t.pagu) + '</b><br>awal ' + rp(t.awal) + ', revisi ' + selisih(t.revisi) + '</p>' +
-      '<div class="agp-hm" role="img" aria-label="Terpakai ' + pct(serapan(t)) + '"><i class="r" style="width:' + w(t.realisasi) + '%"></i><i class="p" style="width:' + w(kp.nominal) + '%"></i></div><div class="agp-hl"><span><i class="r"></i>Realisasi <b>' + rp(t.realisasi) + '</b>' + (t.pagu ? ' (' + pct(serapan(t)) + ')' : '') + '</span><span><i class="p"></i>LPJ menunggu KP <b>' + rp(kp.nominal) + '</b></span><span><i></i>Masih berjalan di BO & RO <b>' + rp(jalan) + '</b></span></div></div>' + d.cob.map(kartuCob).join('') + '</div>' +
+      '<div class="agp-hm" role="img" aria-label="Terpakai ' + pct(serapan(t)) + '"><i class="r" style="width:' + w(t.realisasi) + '%"></i><i class="p" style="width:' + w(kp.nominal) + '%"></i></div><div class="agp-hl"><span><i class="r"></i>Realisasi <b>' + rp(t.realisasi) + '</b>' + (t.pagu ? ' (' + pct(serapan(t)) + ')' : '') + '</span><span><i class="p"></i>LPJ menunggu KP <b>' + rp(kp.nominal) + '</b></span><span><i></i>Masih berjalan di BO & RO <b>' + rp(jalan) + '</b></span></div>' + (d.kp && d.kp.n ? '<div class="agp-hk">Realisasi BO & RO <b>' + rp(t.realisasi - d.kp.nominal) + '</b>, Kantor Pusat <b>' + rp(d.kp.nominal) + '</b></div>' : '') + '</div>' + d.cob.map(kartuCob).join('') + '</div>' +
       (kabar ? '<div class="agp-kabar">' + kabar + '</div>' : '') +
       '<div class="row between agp-jdl"><h2>Saldo per mata anggaran</h2><div class="seg navy">' + [['', 'Semua'], ['KUR', 'KUR'], ['NON KUR', 'NON KUR']].map((x) => '<button data-cob="' + x[0] + '" class="' + (st.cob === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div><div id="mata">' + kartuMata(d, st.cob) + '</div>' +
       '<div class="agp-grafik"><div class="card pad"><h3>Realisasi per bulan kegiatan</h3>' + grafikBulan(d) + '</div><div class="card pad"><h3>Unit pengguna anggaran terbesar</h3>' + grafikUnit(d) + '</div></div>' +
@@ -270,7 +331,7 @@
   function grafikUnit(d) {
     if (!d.unit.length) return '<div class="empty small">Belum ada realisasi yang diklasifikasikan</div>';
     const mx = d.unit[0].nominal;
-    return legenda + '<div class="agp-un">' + d.unit.slice(0, 8).map((u) => '<div data-tip="' + esc(u.nama + '|KUR ' + rp(u.kur) + '|NON KUR ' + rp(u.non) + '|' + u.n + ' pertanggungjawaban') + '" tabindex="0"><span>' + esc(u.nama) + '</span><div class="b">' + (u.kur ? '<i style="width:' + (u.kur / mx * 100).toFixed(2) + '%;background:var(--ag-kur)"></i>' : '') + (u.non ? '<i style="width:' + (u.non / mx * 100).toFixed(2) + '%;background:var(--ag-non)"></i>' : '') + '</div><b class="tab-num">' + A.rpPendek(u.nominal) + '</b></div>').join('') + '</div>';
+    return legenda + '<div class="agp-un">' + d.unit.slice(0, 8).map((u) => '<div data-tip="' + esc(u.nama + '|KUR ' + rp(u.kur) + '|NON KUR ' + rp(u.non) + '|' + u.n + (u.unit === 'KP' ? ' pengeluaran' : ' pertanggungjawaban')) + '" tabindex="0"><span>' + esc(u.nama) + '</span><div class="b">' + (u.kur ? '<i style="width:' + (u.kur / mx * 100).toFixed(2) + '%;background:var(--ag-kur)"></i>' : '') + (u.non ? '<i style="width:' + (u.non / mx * 100).toFixed(2) + '%;background:var(--ag-non)"></i>' : '') + '</div><b class="tab-num">' + A.rpPendek(u.nominal) + '</b></div>').join('') + '</div>';
   }
   /** Keterangan mengambang untuk batang grafik (kursor, sentuh, dan fokus papan ketik). */
   function pasangTip(root) {
@@ -307,14 +368,15 @@
     m.el.addEventListener('click', async (e) => {
       const f = e.target.closest('[data-file]'); if (f) return A.bukaBerkas(f.dataset.file);
       const k = e.target.closest('[data-kl]'); if (!k) return; const r = rows.filter((x) => x.id === k.dataset.kl)[0];
+      if (r.jenis === 'KP') return formKeluarKP(r, () => { m.close(); done(); });
       const h = await A.klasifikasiAnggaran({ tahun, unitNama: r.unitNama, judul: r.keperluan, nominal: r.realisasi, pdf: r.pdf, memo: r.memo, klas: r.klas, catatan: false, tombol: ubah ? 'Simpan perubahan' : 'Simpan klasifikasi' }); if (!h) return;
       A.sibuk(k, true); try { await act('anggaran.klasifikasi', { ID_Anggaran: r.id, klasifikasi: h.klasifikasi }); toast('Klasifikasi tersimpan. Saldo diperbarui.', 'good'); m.close(); done(); } catch (er) { toast(er.message, 'bad'); A.sibuk(k, false); }
     });
-    return tabel([{ l: 'Kegiatan', f: (r) => tgl(r.tgl, false) }, { l: 'Unit & keperluan', f: (r) => '<span class="t-main">' + esc(r.unitNama) + '</span><div class="t-sub">' + esc(r.keperluan) + '</div>' }, { l: 'Nominal', n: 1, f: (r) => '<b>' + rp(r.nominal) + '</b>' + (r.nominal !== r.realisasi ? '<div class="t-sub">dari LPJ ' + rp(r.realisasi) + '</div>' : '') }, { l: 'Memo', f: (r) => (r.pdf ? '<button class="btn sm" data-file="' + esc(r.pdf) + '">' + ic('doc', 'sm') + esc(r.memo || 'PDF') + '</button>' : esc(r.memo || '–')) }, { l: '', f: (r) => '<button class="btn sm' + (ubah ? '' : ' pri') + '" data-kl="' + esc(r.id) + '">' + (ubah ? 'Ubah klasifikasi' : 'Klasifikasikan') + '</button>' }], rows, { kosong: 'Belum ada pertanggungjawaban', maxH: 460 });
+    return tabel([{ l: 'Kegiatan', f: (r) => tgl(r.tgl, false) }, { l: 'Unit & keperluan', f: (r) => '<span class="t-main">' + esc(r.unitNama) + '</span><div class="t-sub">' + esc(r.keperluan) + '</div>' }, { l: 'Nominal', n: 1, f: (r) => '<b>' + rp(r.nominal) + '</b>' + (r.nominal !== r.realisasi ? '<div class="t-sub">dari ' + (r.jenis === 'KP' ? 'pengeluaran ' : 'LPJ ') + rp(r.realisasi) + '</div>' : '') }, { l: 'Memo', f: (r) => (r.pdf ? '<button class="btn sm" data-file="' + esc(r.pdf) + '">' + ic('doc', 'sm') + esc(r.memo || 'PDF') + '</button>' : esc(r.memo || '–')) }, { l: '', f: (r) => '<button class="btn sm' + (ubah ? '' : ' pri') + '" data-kl="' + esc(r.id) + '">' + (r.jenis === 'KP' ? 'Ubah pengeluaran' : ubah ? 'Ubah klasifikasi' : 'Klasifikasikan') + '</button>' }], rows, { kosong: 'Belum ada realisasi', maxH: 460 });
   }
   function rinciSub(tahun, kode, done) {
     const m = modal({ title: 'Rincian Realisasi', size: 'wide', noFocus: true, body: skel(5) });
-    get('anggaran.pusatRinci', { tahun, kode }, { ttl: 0 }).then((d) => { const s = d.sub; $('.modal-h h2', m.el).textContent = s.sub; m.body.innerHTML = '<div class="row between" style="margin-bottom:12px"><span>' + pill(s.cob, kls(s.cob)) + ' ' + esc(s.mata) + '</span><span>' + d.n + ' pertanggungjawaban, total <b>' + rp(d.total) + '</b></span></div>' + daftarLpj(m, d.rows, tahun, done, true); }).catch((e) => { m.body.innerHTML = kosong('Gagal memuat', esc(e.message)); });
+    get('anggaran.pusatRinci', { tahun, kode }, { ttl: 0 }).then((d) => { const s = d.sub; $('.modal-h h2', m.el).textContent = s.sub; m.body.innerHTML = '<div class="row between" style="margin-bottom:12px"><span>' + pill(s.cob, kls(s.cob)) + ' ' + esc(s.mata) + '</span><span>' + d.n + ' catatan, total <b>' + rp(d.total) + '</b></span></div>' + daftarLpj(m, d.rows, tahun, done, true); }).catch((e) => { m.body.innerHTML = kosong('Gagal memuat', esc(e.message)); });
   }
   function belumKlas(d, done) {
     const m = modal({ title: 'Belum Diklasifikasikan', size: 'wide', noFocus: true, body: '' });
@@ -337,7 +399,7 @@
   const nilaiInp = (i) => { const n = num(i.value.replace(/\D/g, '')); return /^-/.test(i.value) ? -n : n; };
   async function aturMata(box) {
     const l = await get('mataAnggaran.list', {}, { fresh: true }), ulang = () => aturMata(box);
-    box.innerHTML = '<div class="row between" style="gap:12px"><p class="small muted" style="margin:0;max-width:70ch">Pilihan yang Anda pakai saat menyetujui pertanggungjawaban BO & RO. Sub yang sudah punya pagu atau dipakai klasifikasi tidak dapat dihapus, cukup dinonaktifkan.</p><button class="btn pri" data-baru>' + ic('plus', 'sm') + 'Tambah Mata Anggaran</button></div>' +
+    box.innerHTML = '<div class="row between" style="gap:12px"><p class="small muted" style="margin:0;max-width:70ch">Pilihan yang Anda pakai saat menyetujui pertanggungjawaban BO & RO dan mencatat pengeluaran KP. Sub yang sudah punya pagu atau dipakai klasifikasi tidak dapat dihapus, cukup dinonaktifkan.</p><button class="btn pri" data-baru>' + ic('plus', 'sm') + 'Tambah Mata Anggaran</button></div>' +
       COB.map((c) => { const m = []; l.filter((x) => x.cob === c).forEach((x) => { let g = m.filter((y) => y.n === x.mata)[0]; if (!g) m.push(g = { n: x.mata, s: [] }); g.s.push(x); }); return '<h3 class="agp-jdl2">' + pill(c, kls(c)) + '</h3><div class="ag-mt">' + (m.map((g) => '<div class="card"><div class="card-h"><h3>' + esc(g.n) + '</h3><div class="row"><button class="btn sm" data-nama="' + esc(c + '|' + g.n) + '">Ubah nama</button><button class="btn sm" data-sub1="' + esc(c + '|' + g.n) + '">' + ic('plus', 'sm') + 'Sub</button></div></div><ul>' + g.s.map((x) => '<li class="' + (x.aktif ? '' : 'mati') + '"><span>' + esc(x.sub) + (x.aktif ? '' : ' ' + pill('nonaktif', '')) + '</span><button class="btn sm" data-ubah="' + esc(x.kode) + '">Ubah</button>' + (x.dipakai ? '' : '<button class="icon-btn" data-hapus="' + esc(x.kode) + '" aria-label="Hapus ' + esc(x.sub) + '">' + ic('trash', 'sm') + '</button>') + '</li>').join('') + '</ul></div>').join('') || '<p class="muted small">Belum ada.</p>') + '</div>'; }).join('');
     const form = (x, awal) => {
       const m = modal({ title: x ? 'Ubah Sub Mata Anggaran' : 'Tambah Mata Anggaran', foot: '<button class="btn" data-x>Batal</button><button class="btn pri" data-ok>Simpan</button>', body: '' });

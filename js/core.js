@@ -4,9 +4,9 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.9.0';
+  const VERSI = '3.9.1';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.9.0';
+  const BACKEND_MIN = '3.9.1';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
@@ -150,7 +150,7 @@
   };
   const inflight = {};
   let antrean = [], jadwalBatch = null;
-  const BATCHABLE = /^(beranda|analisa\.unit|jadwal\.list|jadwal\.get|pipeline\.list|pipeline\.get|approval\.list|notif\.list|anggaran\.list|anggaran\.pusat|feedback\.list|realisasi\.list|recov\.get|dok\.list|pagu\.list|user\.list|kinerja\.dashboard|pipeline\.dashboard|lb\.get|prognosa|config\.get|master\.list|libur\.list|datauji\.status|tur\.data|rekon\.list|rekon\.get|tutupbuku\.status|lb\.setelan)$/;
+  const BATCHABLE = /^(beranda|analisa\.unit|jadwal\.list|jadwal\.get|pipeline\.list|pipeline\.get|approval\.list|notif\.list|anggaran\.list|anggaran\.pusat|pengeluaranKP\.list|feedback\.list|realisasi\.list|recov\.get|dok\.list|pagu\.list|user\.list|kinerja\.dashboard|pipeline\.dashboard|lb\.get|prognosa|config\.get|master\.list|libur\.list|datauji\.status|tur\.data|rekon\.list|rekon\.get|tutupbuku\.status|lb\.setelan)$/;
   function antreBatch(action, data) {
     return new Promise((resolve, reject) => {
       antrean.push({ action, data, resolve, reject });

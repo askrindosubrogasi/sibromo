@@ -67,6 +67,7 @@
             const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = d.kolom.map((c) => ({ wch: Math.max(10, Math.min(40, c.label.length + 4)) }));
             X.utils.book_append_sheet(wb, ws, 'Laporan');
             if (d.pagu) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(d.pagu.map((p) => ({ BO: p.nama, Pagu: p.pagu, Pengajuan: p.pengajuan, Realisasi: p.realisasi, Serapan: p.serapan }))), 'Serapan');
+            if (d.keluarKP && d.keluarKP.length) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(d.keluarKP), 'Pengeluaran KP');
             if (d.pusat) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(d.pusat), 'Anggaran Pusat');
             X.writeFile(wb, d.judul.replace(/\W+/g, '_') + '_' + d.dari + '_' + d.sampai + '.xlsx');
           }
