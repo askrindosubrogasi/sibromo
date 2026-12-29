@@ -4,9 +4,9 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.7.0';
+  const VERSI = '3.7.1';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.7.0';
+  const BACKEND_MIN = '3.7.1';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
@@ -339,6 +339,14 @@
       }).join('');
       fields.forEach((f) => { if (f.type === 'custom' && (!f.when || f.when(v))) { const box = $('[data-custom="' + f.k + '"]', el); if (box && f.render) f.render(box, v, api); } });
     };
+    // Gambar ulang bila ada field bersyarat (when). opt.picu = hanya field ini yang memicu; fokus dikembalikan agar tab/ketik tidak terputus.
+    const ulang = (k) => {
+      if (!fields.some((x) => x.when) || (opt.picu && opt.picu.indexOf(k) < 0)) return false;
+      const a = D.activeElement, fokus = opt.picu && a && el.contains(a) ? a.dataset.k : '';
+      render();
+      if (fokus) { const i = $('[data-k="' + fokus + '"]', el); if (i) i.focus({ preventScroll: true }); }
+      return true;
+    };
     const segarkanWajib = () => fields.forEach((f) => { if (typeof f.req !== 'function') return; const lb = $('[data-f="' + f.k + '"] > label', el); if (!lb) return; const r = !!f.req(v), ada = $('.req', lb); if (r && !ada) lb.insertAdjacentHTML('beforeend', ' <span class="req">*</span>'); else if (!r && ada) ada.remove(); });
     const api = {
       el, v,
@@ -360,18 +368,18 @@
       const f = fields.filter((x) => x.k === i.dataset.k)[0];
       const fe = i.closest('.fld'); if (fe) { fe.classList.remove('err'); const m = $('.msg', fe); if (m) m.textContent = ''; }
       if (f && f.onChange) f.onChange(v[i.dataset.k], v, api);
-      if (fields.some((x) => x.when) && (e.type === 'change' || i.tagName === 'SELECT' || i.type === 'checkbox')) render();
+      if (e.type === 'change' || i.tagName === 'SELECT' || i.type === 'checkbox') ulang(i.dataset.k);
     });
-    el.addEventListener('change', (e) => { const i = e.target.closest('select[data-k],input[type=checkbox][data-k],input[type=date][data-k]'); if (!i) return; v[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.value; const f = fields.filter((x) => x.k === i.dataset.k)[0]; if (f && f.onChange) f.onChange(v[i.dataset.k], v, api); if (fields.some((x) => x.when)) render(); });
+    el.addEventListener('change', (e) => { const i = e.target.closest('select[data-k],input[type=checkbox][data-k],input[type=date][data-k]'); if (!i) return; v[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.value; const f = fields.filter((x) => x.k === i.dataset.k)[0]; if (f && f.onChange) f.onChange(v[i.dataset.k], v, api); ulang(i.dataset.k); });
     el.addEventListener('click', (e) => {
       const m = e.target.closest('[data-multi] button'); if (!m) return;
       const k = m.parentNode.dataset.multi, on = !m.classList.contains('on'); m.classList.toggle('on', on); m.setAttribute('aria-checked', String(on));
       v[k] = $$('button.on', m.parentNode).map((x) => x.dataset.v).join(', ');
       const fe = m.closest('.fld'); if (fe) { fe.classList.remove('err'); const ms = $('.msg', fe); if (ms) ms.textContent = ''; }
       const f = fields.filter((x) => x.k === k)[0]; if (f && f.onChange) f.onChange(v[k], v, api);
-      if (fields.some((x) => x.when)) render(); else segarkanWajib();
+      if (!ulang(k)) segarkanWajib();
     });
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-opts] button'); if (!b) return; const k = b.parentNode.dataset.opts; v[k] = b.dataset.v; $$('button', b.parentNode).forEach((x) => x.classList.toggle('on', x === b)); const f = fields.filter((x) => x.k === k)[0]; if (f && f.onChange) f.onChange(v[k], v, api); if (fields.some((x) => x.when)) render(); else segarkanWajib(); });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-opts] button'); if (!b) return; const k = b.parentNode.dataset.opts; v[k] = b.dataset.v; $$('button', b.parentNode).forEach((x) => x.classList.toggle('on', x === b)); const f = fields.filter((x) => x.k === k)[0]; if (f && f.onChange) f.onChange(v[k], v, api); if (!ulang(k)) segarkanWajib(); });
     render();
     return api;
   }
