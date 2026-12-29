@@ -677,3 +677,11 @@ td.rk-tl { min-width: 180px; max-width: 300px; } td.rk-deb { min-width: 140px; }
   .ag-alur { grid-auto-flow: row; gap: 0; } .ag-alur li { padding: 4px 0 18px 42px; min-height: 48px; } .ag-alur li::before { top: 0; bottom: 0; left: 14px; right: auto; width: 2px; height: auto; } .ag-alur li:last-child::before { display: none; }
   .ag-pp td:first-child, .ag-pp th:first-child { min-width: 128px; max-width: 128px; } .ag-pu .inp.num { width: 128px; } .ag-kl { grid-template-columns: minmax(0, 1fr); } .ag-kl .icon-btn { justify-self: end; } .ag-aksi, .ag-memo { justify-content: flex-end; } .ag-ket { max-width: none; } #isi > .seg, .card-b > .seg { max-width: 100%; overflow-x: auto; }
 }
+
+/* ================= HP: isi tidak boleh lebih lebar dari layar. Bila melebar, browser HP memperluas area halaman dan menu bawah (.bnav) terdorong keluar layar. */
+@media (max-width: 767px) {
+  .main { overflow-x: clip; } .page-h > * { min-width: 0; max-width: 100%; }
+  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .seg::-webkit-scrollbar { display: none; } .seg button { flex: 1 0 auto; } .agp-tab button { flex: 1 1 0; }
+  .filters > .fld:has(> .seg) { flex: 1 1 100%; } .filters > .fld:has(> .seg) .seg { width: 100%; }
+}
+@media (max-width: 359px) { .header { padding: 0 6px; gap: 2px; } .header .icon-btn { width: 38px; } .header .hdr-logo img { max-width: 78px; height: auto; } .header .sync { padding: 0 7px; } .content { padding-left: 10px; padding-right: 10px; } }
