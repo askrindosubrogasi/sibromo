@@ -67,6 +67,7 @@
             const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = d.kolom.map((c) => ({ wch: Math.max(10, Math.min(40, c.label.length + 4)) }));
             X.utils.book_append_sheet(wb, ws, 'Laporan');
             if (d.pagu) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(d.pagu.map((p) => ({ BO: p.nama, Pagu: p.pagu, Pengajuan: p.pengajuan, Realisasi: p.realisasi, Serapan: p.serapan }))), 'Serapan');
+            if (d.pusat) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(d.pusat), 'Anggaran Pusat');
             X.writeFile(wb, d.judul.replace(/\W+/g, '_') + '_' + d.dari + '_' + d.sampai + '.xlsx');
           }
           if (b.dataset.a === 'pdf') {
@@ -398,11 +399,12 @@
   A.pages.pengaturan = {
     judul: 'Pengaturan',
     async render(el, args, aktif) {
-      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, analisa Beranda, koneksi WhatsApp, hari libur, Penyedia AI</p></div><div class="acts"><a class="btn" href="#/impor">' + ic('up', 'sm') + 'Impor Data</a><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button><button data-t="uji">Data Uji</button><button data-t="ai">Penyedia AI</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div>';
+      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Mata anggaran & pagu, probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, analisa Beranda, koneksi WhatsApp, hari libur, Penyedia AI</p></div><div class="acts"><a class="btn" href="#/impor">' + ic('up', 'sm') + 'Impor Data</a><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="anggaran">Anggaran</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button><button data-t="uji">Data Uji</button><button data-t="ai">Penyedia AI</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div>';
       let C0 = null;
       const tab = async (t) => {
         $$('#tb button', el).forEach((b) => b.classList.toggle('on', b.dataset.t === t));
-        const box = $('#isi', el); box.innerHTML = skel(5);
+        const box = $('#isi', el); box.innerHTML = skel(5); box.onclick = box.onchange = null;
+        if (t === 'anggaran') return A.aturAnggaran(box, args[0] === 'anggaran' ? args[1] : '');
         try { if (!C0) C0 = await get('config.get', {}, { ttl: 30 }); } catch (e) { box.innerHTML = kosong('Gagal', esc(e.message)); return; }
         const v = {}; C0.config.forEach((c) => (v[c.kunci] = c.nilai));
         if (t === 'umum') {
@@ -500,7 +502,7 @@
   };
 
   // =========================================================== KELOLA USER & MASTER (KP)
-  const MASTER = [['MASTER_UNIT', 'Unit (KP/RO/BO)'], ['MASTER_PRODUK', 'Produk'], ['MASTER_TUJUAN_KUNJUNGAN', 'Tujuan kunjungan'], ['MASTER_MITRA_BANK', 'Mitra bank'], ['MASTER_MATA_ANGGARAN', 'Mata anggaran'], ['MASTER_DASAR_BUKTI', 'Dasar bukti'], ['MASTER_PRIORITAS', 'Dasar prioritas']];
+  const MASTER = [['MASTER_UNIT', 'Unit (KP/RO/BO)'], ['MASTER_PRODUK', 'Produk'], ['MASTER_TUJUAN_KUNJUNGAN', 'Tujuan kunjungan'], ['MASTER_MITRA_BANK', 'Mitra bank'], ['MASTER_DASAR_BUKTI', 'Dasar bukti'], ['MASTER_PRIORITAS', 'Dasar prioritas']];
   A.pages.admin = {
     judul: 'Kelola User & Master',
     async render(el, args, aktif) {

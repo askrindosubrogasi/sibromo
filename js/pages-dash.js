@@ -209,8 +209,9 @@
     judul: 'Persetujuan',
     async render(el, args, aktif) {
       const me = A.boot.me, a0 = args[0] || '', st = { jenis: ['jadwal', 'pipeline', 'anggaran'].indexOf(a0) > -1 ? a0 : '', bo: '', tertunda: a0 === 'tertunda' }, pilih = new Set();
+      const satuan = (i) => i.perluKlas || i.tahap === 'revisiRO';      // perlu isian sendiri → tidak ikut setujui massal
       let data = null;
-      el.innerHTML = '<div class="page-h"><div><div class="row"><h1>' + (me.role === 'KP' ? 'Persetujuan KP' : 'Persetujuan RO') + '</h1><span id="nMenunggu"></span></div><p>' + (me.role === 'KP' ? 'Putuskan anggaran & pertanggungjawaban Regional Office. Antrean BO dipantau secara nasional; approval pengganti hanya untuk pengajuan BO yang tertunda > 2 hari kerja dan bila diaktifkan di Pengaturan.' : 'Tinjau dan putuskan pengajuan rencana kunjungan, pipeline, dan anggaran dari BO binaan. Anggaran RO Anda disetujui KP.') + '</p></div><div class="acts"><button class="btn pri" id="btnMassal" disabled>' + ic('check', 'sm') + 'Setujui Terpilih (0)</button></div></div>' +
+      el.innerHTML = '<div class="page-h"><div><div class="row"><h1>' + (me.role === 'KP' ? 'Persetujuan KP' : 'Persetujuan RO') + '</h1><span id="nMenunggu"></span></div><p>' + (me.role === 'KP' ? 'Putuskan anggaran RO serta pertanggungjawaban BO & RO, lalu pilih mata anggarannya. Pengajuan BO lainnya diputuskan RO; approval pengganti hanya untuk yang tertunda > 2 hari kerja dan bila diaktifkan di Pengaturan.' : 'Tinjau dan putuskan pengajuan rencana kunjungan, pipeline, dan anggaran dari BO binaan. Pertanggungjawaban BO yang Anda setujui diteruskan ke KP.') + '</p></div><div class="acts"><button class="btn pri" id="btnMassal" disabled>' + ic('check', 'sm') + 'Setujui Terpilih (0)</button></div></div>' +
         '<div class="card"><div class="filters" style="align-items:center"><div class="seg navy" id="jen"></div><span class="hdr-sp"></span><select class="inp" id="fbo" style="width:auto"><option value="">Semua BO' + (me.role === 'RO' ? ' Binaan' : '') + '</option>' + opsiBO('').map((u) => '<option value="' + u.Kode_Unit + '">' + esc(u.Nama_Singkat || u.Nama_Unit) + '</option>').join('') + '</select><button class="btn" id="ftt">' + ic('clock', 'sm') + '<span>Tertunda > 2 Hari Kerja</span></button></div></div><div class="items mt" id="list">' + skel(4) + '</div>';
       const tulis = () => {
         const d = data; if (!d) return;
@@ -220,15 +221,19 @@
         $('#ftt span', el).textContent = 'Tertunda > 2 Hari Kerja (' + h.tertunda + ')'; $('#ftt', el).className = 'btn ' + (st.tertunda ? 'pri' : '');
         let items = d.items.filter((i) => (!st.jenis || i.jenis === st.jenis) && (!st.bo || i.unit === st.bo) && (!st.tertunda || i.tertunda));
         $('#list', el).innerHTML = items.length ? items.map((i) => {
-          const tag = i.jenis === 'jadwal' ? pill('Jadwal Kegiatan · ' + i.sub, 'navy') : i.jenis === 'pipeline' ? pill('Pipeline Recoveries · ' + i.sub, 'non') : pill((i.penyetuju === 'KP' ? 'Anggaran RO · ' : 'Anggaran · ') + i.sub, 'gab') + (i.penyetuju === 'KP' && me.role === 'KP' ? pill('Persetujuan KP', 'orange') : '');
+          const tag = i.jenis === 'jadwal' ? pill('Jadwal Kegiatan · ' + i.sub, 'navy') : i.jenis === 'pipeline' ? pill('Pipeline Recoveries · ' + i.sub, 'non') : pill('Anggaran ' + (i.milikRO ? 'RO' : 'BO') + ' · ' + i.sub, 'gab') + (i.penyetuju === 'KP' && me.role === 'KP' ? pill('Persetujuan KP', 'orange') : '') + (i.tahap === 'revisiRO' ? pill('Dikembalikan KP', 'warn') : '');
           let det = '';
           if (i.jenis === 'jadwal') det = '<div class="meta"><span>Tujuan: <b>' + esc(i.tujuan) + '</b></span>' + (i.target ? '<span>Target: <b class="big">' + rp(i.target) + '</b></span>' : '') + '<span>' + ic('cal', 'sm') + ' Jadwal: <b>' + tgl(i.tanggal) + (i.jam ? ' · ' + esc(i.jam) : '') + '</b></span><span>PIC: <b>' + esc(i.pic) + '</b></span></div>' + (i.sub === 'Rescheduled' ? '<div class="meta"><span>Dari ' + tgl(i.tanggalLama) + '. Alasan: <b>"' + esc(i.alasan) + '"</b></span></div>' : '');
           else if (i.jenis === 'pipeline') det = '<div class="meta"><span>Nilai Pipeline: <b class="big">' + rp(i.nilai) + '</b></span><span>Weighted ' + rp(i.weighted) + '</span><span>' + ic('cal', 'sm') + ' Target: <b>' + tgl(i.target, false) + '</b></span><span>PIC: <b>' + esc(i.pic) + '</b></span></div><div class="meta"><span>Strategi: ' + esc(i.strategi) + '</span></div>';
-          else det = '<div class="meta"><span>Nominal: <b class="big">' + rp(i.nominal) + '</b></span><span>Sisa Pagu: <b class="good">' + rp(i.sisaPagu) + '</b></span>' + (i.tglKegiatan ? '<span>Kegiatan ' + tgl(i.tglKegiatan, false) + '</span>' : '') + (i.memo ? '<span>Memo <b>' + esc(i.memo) + '</b></span>' : '') + '</div>';
-          return '<div class="item' + (pilih.has(i.jenis + '|' + i.id) ? ' sel' : '') + '" data-id="' + esc(i.jenis + '|' + i.id) + '">' + (i.bisaPutus ? '<label class="chk"><input type="checkbox" data-pilih' + (pilih.has(i.jenis + '|' + i.id) ? ' checked' : '') + '></label>' : '') +
-            '<div class="body"><div class="tags">' + tag + (i.tertunda && i.penyetuju !== 'KP' ? pill('⚠ Tertunda > 2 hari', 'orange') : '') + (i.produk ? katPill(i.produk) : '') + (i.prioritas ? pill('Prioritas ' + i.prioritas, i.prioritas.toLowerCase()) : '') + (i.pdf ? '<button class="pill info" data-pdf="' + esc(i.pdf) + '" style="border:0;cursor:pointer">' + ic('doc', 'sm') + 'Lampiran PDF</button>' : '') + '</div>' +
+          else {
+            const aju = i.tahap === 'pengajuan', lebih = !aju && i.nominal > i.pengajuan;
+            det = '<div class="meta"><span>' + (aju ? 'Nominal' : 'Realisasi') + ': <b class="big">' + rp(i.nominal) + '</b></span>' + (aju ? '<span>Sisa Pagu: <b class="' + (i.sisaPagu < i.nominal ? 'bad' : 'good') + '">' + rp(i.sisaPagu) + '</b></span>' : '<span>Pengajuan: <b class="' + (lebih ? 'bad' : '') + '">' + rp(i.pengajuan) + '</b></span>') + (i.tglKegiatan ? '<span>Kegiatan ' + tgl(i.tglKegiatan, false) + '</span>' : '') + (i.memo ? '<span>Memo <b>' + esc(i.memo) + '</b></span>' : '') + '</div>' +
+              (i.catatanKP ? '<div class="ag-cat"><b>Catatan KP:</b> ' + esc(i.catatanKP) + '</div>' : '') + (i.catatanRO ? '<div class="ag-cat"><b>Catatan RO:</b> ' + esc(i.catatanRO) + '</div>' : '');
+          }
+          return '<div class="item' + (pilih.has(i.jenis + '|' + i.id) ? ' sel' : '') + '" data-id="' + esc(i.jenis + '|' + i.id) + '">' + (i.bisaPutus && !satuan(i) ? '<label class="chk"><input type="checkbox" data-pilih' + (pilih.has(i.jenis + '|' + i.id) ? ' checked' : '') + '></label>' : '') +
+            '<div class="body"><div class="tags">' + tag + (i.tertunda && i.penyetuju !== 'KP' ? pill('⚠ Tertunda > 2 hari', 'orange') : '') + (i.produk ? katPill(i.produk) : '') + (i.prioritas ? pill('Prioritas ' + i.prioritas, i.prioritas.toLowerCase()) : '') + (i.pdf ? '<button class="pill info" data-pdf="' + esc(i.pdf) + '" style="border:0;cursor:pointer">' + ic('doc', 'sm') + (i.jenis !== 'anggaran' ? 'Lampiran PDF' : i.tahap === 'pengajuan' ? 'Memo pengajuan' : 'Memo pertanggungjawaban') + '</button>' : '') + (i.pdfAju ? '<button class="pill info" data-pdf="' + esc(i.pdfAju) + '" style="border:0;cursor:pointer">' + ic('doc', 'sm') + 'Memo pengajuan</button>' : '') + '</div>' +
             '<div class="ttl">' + esc(i.unitNama) + ' · ' + esc(i.judul) + (i.cl ? ' <span class="cl">(' + esc(i.cl) + ')</span>' : '') + (i.jenis === 'pipeline' ? ' <span class="cl">' + esc(i.id) + '</span>' : '') + '</div>' + det + '<div class="meta small"><span>Diajukan ' + tgl(i.diajukan, false) + ' · ' + i.umurHK + ' hari kerja</span></div></div>' +
-            '<div class="side">' + (i.bisaPutus ? '<button class="btn danger" data-k="kembali">' + (i.jenis === 'anggaran' && i.sub === 'Pengajuan' ? 'Tolak' : i.jenis === 'anggaran' ? 'Perlu Revisi' : 'Kembalikan') + '</button><button class="btn navy" data-k="setuju">' + (i.jenis === 'anggaran' && i.sub !== 'Pengajuan' ? 'Terima' : 'Setujui') + '</button>' : pill(me.role === 'KP' ? 'Menunggu RO' : '-', '')) + '</div></div>';
+            '<div class="side">' + (i.bisaPutus ? '<button class="btn danger" data-k="kembali">' + (i.tahap === 'revisiRO' ? 'Kembalikan ke BO' : 'Kembalikan') + '</button><button class="btn navy" data-k="' + (i.tahap === 'revisiRO' ? 'revisi' : 'setuju') + '">' + (i.tahap === 'revisiRO' ? 'Revisi & kirim ke KP' : i.perluKlas ? 'Setujui & klasifikasi' : 'Setujui') + '</button>' : pill(me.role === 'KP' ? 'Menunggu RO' : '-', '')) + '</div></div>';
         }).join('') : '<div class="card pad">' + kosong('Tidak ada pengajuan menunggu', 'Semua pengajuan sudah diputuskan.') + '</div>';
         $('#btnMassal', el).disabled = !pilih.size; $('#btnMassal', el).innerHTML = ic('check', 'sm') + 'Setujui Terpilih (' + pilih.size + ')';
       };
@@ -236,13 +241,16 @@
          atau koneksi gagal, pengajuan itu dikembalikan ke daftar di posisi semula beserta pesan galatnya. */
       const kunciItem = (i) => i.jenis + '|' + i.id;
       const putus = async (items, kep, btn) => {
-        let catatan = '';
-        if (kep === 'kembali') { catatan = await A.mintaTeks('Kembalikan pengajuan', 'Catatan untuk BO', true, 'Kembalikan'); if (catatan === null) return; }
+        let catatan = '', klasifikasi = null;
+        const x = items.length === 1 ? data.items.filter((i) => kunciItem(i) === items[0])[0] : null;
+        if (kep === 'revisi') { if (await A.revisiAnggaranRO(x)) muat(true); return; }                        // RO merevisi LPJ BO yang dikembalikan KP
+        if (kep === 'kembali') { const ke = x && x.tahap === 'lpjKP' && !x.milikRO ? 'RO' : x && x.milikRO ? 'RO pengaju' : 'BO'; catatan = await A.mintaTeks('Kembalikan ' + (x && x.jenis === 'anggaran' && x.tahap !== 'pengajuan' ? 'pertanggungjawaban' : 'pengajuan'), 'Catatan untuk ' + ke, true, 'Kembalikan'); if (catatan === null) return; }
+        else if (x && x.perluKlas) { const h = await A.klasifikasiAnggaran({ tahun: x.tahun, unitNama: x.unitNama, judul: x.judul, nominal: x.nominal, pdf: x.pdf, memo: x.memo, tombol: 'Setujui & perbarui saldo' }); if (!h) return; klasifikasi = h.klasifikasi; catatan = h.catatan; }
         const set = new Set(items), semula = data.items.slice(), kata = kep === 'setuju' ? 'disetujui' : 'dikembalikan';
         data.items = data.items.filter((i) => !set.has(kunciItem(i))); data.hitung = hit(data.items); items.forEach((k) => pilih.delete(k)); tulis();
         toast(items.length + ' pengajuan ' + kata + ' · menyimpan…', '', 1600);
         try {
-          const r = await act('approval.putus', { items: items.map((k) => ({ jenis: k.split('|')[0], id: k.slice(k.indexOf('|') + 1) })), keputusan: kep, catatan });
+          const r = await act('approval.putus', { items: items.map((k) => Object.assign({ jenis: k.split('|')[0], id: k.slice(k.indexOf('|') + 1) }, klasifikasi ? { klasifikasi } : {})), keputusan: kep, catatan });
           const gagal = (i) => set.has(kunciItem(i)) && r.gagal.some((g) => g.indexOf(i.id) === 0);
           if (r.gagal.length) { const ada = new Set(data.items.map(kunciItem)); data.items = semula.filter((i) => ada.has(kunciItem(i)) || gagal(i)); data.hitung = hit(data.items); if (aktif()) tulis(); }
           toast(r.ok + ' pengajuan ' + kata + (r.gagal.length ? ' · ' + r.gagal.length + ' gagal' : '') + '.', r.gagal.length ? 'bad' : 'good');
@@ -263,7 +271,8 @@
       });
       $('#btnMassal', el).onclick = (e) => putus(Array.from(pilih), 'setuju', e.currentTarget);
       $('#fbo', el).onchange = (e) => { st.bo = e.target.value; tulis(); };
-      swr('approval.list', {}, (d) => { if (!aktif()) return; data = d; tulis(); }).catch((e) => { if (aktif()) $('#list', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; });
+      const muat = (segar) => swr('approval.list', {}, (d) => { if (!aktif()) return; data = d; tulis(); }, segar ? { fresh: true } : null).catch((e) => { if (aktif()) $('#list', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; });
+      muat();
     }
   };
 
