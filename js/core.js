@@ -4,7 +4,7 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.9.1';
+  const VERSI = '3.9.2';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
   const BACKEND_MIN = '3.9.1';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
@@ -550,6 +550,8 @@
   // ================= Kartu pengingat awal masuk ("Mulai bekerja")
   const PGN_IKON = { rencana: 'calp', perubahan: 'calx', pipeline: 'board', overdue: 'alarm', tanpa: 'calx', tertunda: 'hourglass', anggaran: 'wallet', recov: 'money',
     hariini: 'pin', besok: 'cal', belum: 'clock', kembali: 'undo', menunggu: 'hourglass', feedback: 'msg' };
+  // warna & ilustrasi 3D (assets/pengingat/<kunci>.webp) tiap kartu; setiap peran melihat 8 warna berbeda
+  const PGN_WARNA = { hariini: 'jingga', rencana: 'jingga', belum: 'mawar', tertunda: 'mawar', recov: 'kuning', overdue: 'merah', menunggu: 'biru', pipeline: 'biru', besok: 'langit', perubahan: 'langit', kembali: 'persik', anggaran: 'toska', feedback: 'ungu', tanpa: 'ungu' };
   function sapaanJam() { const h = new Date().getHours(); return h >= 4 && h < 11 ? 'Selamat Pagi' : h >= 11 && h < 15 ? 'Selamat Siang' : h >= 15 && h < 18 ? 'Selamat Sore' : 'Selamat Malam'; }
   const kunciLewati = () => 'sb_pgn_skip_' + ((Sesi.me || {}).username || '');
   function popupLogin(p, paksa) {
@@ -559,29 +561,33 @@
     sessionStorage.setItem('sb_pop', '1');
     const tglTeks = new Date(p.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
     const sub = [p.peran, tglTeks, p.total ? p.total.toLocaleString('id-ID') + ' hal perlu perhatian' : 'Tidak ada yang mendesak'].join(' · ');
-    const kartu = p.kartu.map((k, i) => '<button type="button" class="pgn-k t-' + esc(k.nada) + (k.n ? '' : ' nol') + '" data-go="' + esc(k.ke) + '" style="--i:' + i + '">' +
+    const kartu = p.kartu.map((k, i) => '<button type="button" class="pgn-k w-' + (PGN_WARNA[k.k] || 'biru') + (k.n ? '' : ' nol') + '" data-go="' + esc(k.ke) + '" style="--i:' + i + '">' +
       '<span class="top"><span class="ik">' + ic(PGN_IKON[k.k] || 'info') + '</span><span class="tag">' + esc(k.tag) + '</span></span>' +
       '<span class="n" data-n="' + k.n + '">' + k.n.toLocaleString('id-ID') + '</span><span class="lab">' + esc(k.lab) + '</span>' +
-      '<span class="lnk">' + esc(k.aksi) + ' ' + ic('cr', 'sm') + '</span></button>').join('');
+      '<span class="lnk">' + esc(k.aksi) + ' ' + ic('cr', 'sm') + '</span>' + (PGN_WARNA[k.k] ? '<img class="il" src="./assets/pengingat/' + k.k + '.webp" alt="" width="132" height="132" decoding="async">' : '') + '</button>').join('');
     const sorot = (p.sorot || []).length ? '<div class="pgn-sorot"><div class="h">' + (me.role === 'BO' ? 'Agenda terdekat' : 'Sorotan') + '</div>' + p.sorot.map((x) => '<button type="button" class="it ' + esc(x.jenis) + '" data-go="' + esc(x.ke) + '"><span class="ik">' + ic(x.jenis === 'reward' ? 'trophy' : 'pin', 'sm') + '</span><span class="tx"><b>' + esc(x.judul) + '</b><span>' + esc(x.ket) + '</span></span>' + ic('cr', 'sm') + '</button>').join('') + '</div>' : '';
     const ov = D.createElement('div'); ov.className = 'overlay pgn-ov';
-    ov.innerHTML = '<div class="modal pgn" role="dialog" aria-modal="true" aria-labelledby="pgnJ"><div class="pgn-h"><div><h2 id="pgnJ"></h2><p></p></div><button class="icon-btn" data-x aria-label="Tutup">' + ic('x') + '</button></div>' +
+    ov.innerHTML = '<div class="modal pgn" role="dialog" aria-modal="true" aria-labelledby="pgnJ"><div class="pgn-h"><div class="tx"><h2 id="pgnJ"></h2><p></p></div><img class="kota" src="./assets/pengingat/kota.webp" alt="" width="480" height="144" decoding="async"><button class="icon-btn" data-x aria-label="Tutup">' + ic('x') + '</button></div>' +
       '<div class="pgn-b"><div class="pgn-grid">' + kartu + '</div>' + sorot + '</div>' +
-      '<div class="pgn-f"><label class="chk small"><input type="checkbox" id="pgnSkip"> Jangan tampilkan lagi hari ini</label><button class="btn navy lg mulai" data-x>Mulai bekerja</button></div></div>';
+      '<div class="pgn-f"><label class="chk small"><input type="checkbox" id="pgnSkip"> Jangan tampilkan lagi hari ini</label><button class="btn navy lg mulai" data-x><svg class="mn" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2A.8.8 0 0 0 3 1.8z"/></svg>Mulai bekerja</button></div></div>';
     $('#pgnJ', ov).textContent = sapaanJam() + ', ' + me.nama + ' 👋'; $('.pgn-h p', ov).textContent = sub;
+    const diam = !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const tutup = () => { if ($('#pgnSkip', ov).checked) store.set(kunciLewati(), hari); ov.remove(); D.removeEventListener('keydown', esck); };
     const esck = (e) => { if (e.key === 'Escape') tutup(); };
     ov.addEventListener('click', (e) => {
       if (e.target === ov || e.target.closest('[data-x]')) return tutup();
       const g = e.target.closest('[data-go]'); if (!g) return;
-      const ke = g.dataset.go; tutup();
-      if (ke === '#tanpa' || ke === '#recov') return daftarUnitPgn(p, ke.slice(1));
-      location.hash = '#/' + ke;
+      const ke = g.dataset.go, buka = () => { tutup(); if (ke === '#tanpa' || ke === '#recov') return daftarUnitPgn(p, ke.slice(1)); location.hash = '#/' + ke; };
+      if (ov.dataset.pergi) return; ov.dataset.pergi = 1;                         // cegah klik ganda selama animasi tekan
+      if (diam || !g.classList.contains('pgn-k')) return buka();
+      const r = g.getBoundingClientRect(); g.style.setProperty('--x', (e.clientX ? e.clientX - r.left : r.width / 2) + 'px'); g.style.setProperty('--y', (e.clientY ? e.clientY - r.top : r.height / 2) + 'px');
+      g.classList.add('tekan'); setTimeout(buka, 200);
     });
+    $$('img', ov).forEach((im) => im.addEventListener('error', () => im.remove()));      // berkas gambar belum terunggah → kartu tetap utuh
     D.addEventListener('keydown', esck); D.body.appendChild(ov);
     setTimeout(() => { const b = $('.mulai', ov); if (b && W.innerWidth > 767) b.focus(); }, 60);
     // angka naik cepat (dimatikan bila pengguna memilih gerak dikurangi)
-    if (!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches)) $$('.pgn-k .n', ov).forEach((el) => {
+    if (!diam) $$('.pgn-k .n', ov).forEach((el) => {
       const n = +el.dataset.n; if (n < 2) return; const t0 = performance.now(), d = 650;
       const f = (t) => { const k = Math.min(1, (t - t0) / d), v = Math.round(n * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString('id-ID'); if (k < 1 && el.isConnected) requestAnimationFrame(f); };
       el.textContent = '0'; requestAnimationFrame(f);

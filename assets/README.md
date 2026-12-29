@@ -12,3 +12,13 @@ Logo resmi sudah terpasang (dipangkas dan diperkecil agar cepat dimuat). Aplikas
 
 Untuk mengganti logo, timpa berkas dengan nama yang sama (PNG latar transparan), lalu naikkan `VERSI` di `sw.js` agar cache lama dibersihkan.
 Ikon PWA di folder `icons/` dibuat dari simbol SiBroMo.
+
+## Ilustrasi kartu pengingat (`assets/pengingat/`)
+
+Gambar 3D berlatar transparan, WebP 320×320 px. Nama berkas = kunci kartu:
+
+| BO | RO & KP | Hiasan |
+| --- | --- | --- |
+| `hariini` `besok` `belum` `recov` `kembali` `overdue` `menunggu` `feedback` | `rencana` `perubahan` `pipeline` `overdue` `tanpa` `tertunda` `anggaran` `recov` | `kota` (960×288, kepala kartu) |
+
+Untuk mengganti, timpa berkas dengan nama yang sama (WebP transparan, persegi), lalu naikkan `VERSI` di `sw.js`. Warna tiap kartu diatur di `css/style.css` pada kelas `.w-jingga`, `.w-mawar`, dan seterusnya.
