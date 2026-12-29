@@ -4,9 +4,9 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.7.1';
+  const VERSI = '3.7.2';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.7.1';
+  const BACKEND_MIN = '3.7.2';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
@@ -322,6 +322,7 @@
     opt = opt || {};
     const el = D.createElement('div'); el.className = 'fgrid'; const v = Object.assign({}, nilai || {});
     const render = () => {
+      const tetap = {}; fields.forEach((f) => { if (f.tetap) tetap[f.k] = $('[data-custom="' + f.k + '"]', el); });   // tetap: elemen custom (mis. peta) dipakai ulang, tidak dimuat lagi
       el.innerHTML = fields.map((f) => {
         if (f.when && !f.when(v)) return '';
         if (f.section) return '<div class="fsec">' + (f.icon ? ic(f.icon, 'sm') : '') + esc(f.section) + '</div>';
@@ -337,7 +338,7 @@
         else inp = '<input class="inp' + (f.type === 'number' ? ' num' : '') + '" id="' + id + '" data-k="' + f.k + '" type="' + (f.type || 'text') + '" value="' + esc(val) + '"' + (f.min !== undefined ? ' min="' + f.min + '"' : '') + (f.max !== undefined ? ' max="' + f.max + '"' : '') + (f.step ? ' step="' + f.step + '"' : '') + ' placeholder="' + esc(f.ph || '') + '"' + (f.readonly ? ' readonly' : '') + (f.type === 'number' ? ' inputmode="decimal"' : '') + ' autocomplete="off">';
         return '<div class="fld ' + (f.full ? 'full' : '') + '" data-f="' + f.k + '"><label for="' + id + '">' + esc(f.label) + (req ? ' <span class="req">*</span>' : '') + '</label>' + inp + (f.help ? '<div class="help">' + f.help + '</div>' : '') + '<div class="msg"></div></div>';
       }).join('');
-      fields.forEach((f) => { if (f.type === 'custom' && (!f.when || f.when(v))) { const box = $('[data-custom="' + f.k + '"]', el); if (box && f.render) f.render(box, v, api); } });
+      fields.forEach((f) => { if (f.type === 'custom' && (!f.when || f.when(v))) { const box = $('[data-custom="' + f.k + '"]', el); if (box && tetap[f.k]) box.replaceWith(tetap[f.k]); else if (box && f.render) f.render(box, v, api); } });
     };
     // Gambar ulang bila ada field bersyarat (when). opt.picu = hanya field ini yang memicu; fokus dikembalikan agar tab/ketik tidak terputus.
     const ulang = (k) => {

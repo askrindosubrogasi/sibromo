@@ -102,7 +102,7 @@
         $('#isi', el).innerHTML = A.tabel([
           { l: 'Tanggal', f: (x) => '<div><b>' + tglS(x.Tanggal_Rekon) + '</b><div class="t-sub mono">' + esc(x.ID_Rekon) + '</div></div>' },
           { l: 'Kantor cabang', cls: 'rk-unit', f: (x) => '<div>' + esc(x.Nama_Unit) + '<div class="t-sub">' + esc(x.Nama_PIC || '') + (r === 'KP' && x.Nama_RO ? ' · ' + esc(x.Nama_RO) : '') + '</div></div>' },
-          { l: 'Debitur', cls: 'rk-deb', f: (x) => '<div><span class="t-main">' + esc(x.Nama_Debitur) + '</span><div class="t-sub mono">' + esc(x.Nomor_CL) + '</div></div>' },
+          { l: 'Debitur', cls: 'rk-deb', f: (x) => '<div><span class="t-main">' + esc(x.Nama_Debitur) + '</span>' + (x.Nomor_CL ? '<div class="t-sub mono">' + esc(x.Nomor_CL) + '</div>' : '') + '</div>' },
           { l: 'Potensi recoveries', n: 1, f: (x) => '<b>' + rp(x.Potensi_Recoveries) + '</b>' },
           { l: 'Tindak lanjut', cls: 'rk-tl', f: (x) => '<div class="rk-tl-isi"><div class="rk-klip">' + esc(x.Tindak_Lanjut || '—') + '</div>' + (x.Catatan_Bantuan && /Perlu Bantuan/.test(x.Status_Monitor) ? '<div class="rk-catatan">' + ic('lifebuoy', 'sm') + '<span>' + esc(x.Catatan_Bantuan) + '</span></div>' : '') +
             (x.Tanggapan_Terakhir ? '<div class="rk-catatan">' + ic('msg', 'sm') + '<span><b>' + esc(String(x.Tanggapan_Oleh || '').replace(/^.*\((\w+)\)$/, '$1')) + ':</b> ' + esc(x.Tanggapan_Terakhir) + '</span></div>' : '') + '</div>' },
@@ -138,7 +138,7 @@
         (t.Status_Sesudah !== t.Status_Sebelum ? '<span class="small">' + esc(t.Status_Sebelum) + ' → ' + stPill(t.Status_Sesudah) + '</span>' : '') + '</div><p>' + esc(t.Pesan) + '</p></div></li>').join('') + '</ol>' : '<p class="muted small" style="margin:0">Belum ada tanggapan.</p>';
       const lengkap = d.jadwal !== undefined;
       m.el.toggleAttribute('data-sementara', !lengkap);
-      m.body.innerHTML = '<div class="rk-det-h"><div><div class="mono small muted">' + esc(x.Nomor_CL) + ' · ' + esc(x.ID_Rekon) + '</div><div class="small">' + esc(x.Nama_Unit) + (x.Nama_RO ? ' · ' + esc(x.Nama_RO) : '') + ' · PIC ' + esc(x.Nama_PIC || '') + '</div></div>' + stPill(x.Status_Monitor) + '</div>' +
+      m.body.innerHTML = '<div class="rk-det-h"><div><div class="mono small muted">' + (x.Nomor_CL ? esc(x.Nomor_CL) + ' · ' : '') + esc(x.ID_Rekon) + '</div><div class="small">' + esc(x.Nama_Unit) + (x.Nama_RO ? ' · ' + esc(x.Nama_RO) : '') + ' · PIC ' + esc(x.Nama_PIC || '') + '</div></div>' + stPill(x.Status_Monitor) + '</div>' +
         '<div class="kv mt">' + kv('Tanggal rekonsiliasi', tgl(x.Tanggal_Rekon)) + kv('Potensi recoveries', '<b>' + rp(x.Potensi_Recoveries) + '</b><div class="small muted">' + esc(A.terbilang(x.Potensi_Recoveries)) + '</div>') +
         kv('Tujuan kunjungan', !lengkap ? tunggu : esc(d.jadwal ? d.jadwal.Tujuan : '—')) + kv('Hasil penagihan', !lengkap ? tunggu : esc(d.realisasi ? d.realisasi.Hasil_Penagihan + (num(d.realisasi.Nominal_Tertagih) ? ' · ' + rp(d.realisasi.Nominal_Tertagih) : '') : '—')) + '</div>' +
         '<div class="box mt"><div class="k small muted">Tindak lanjut</div><div>' + esc(x.Tindak_Lanjut || (d.realisasi && d.realisasi.Tindak_Lanjut) || '—') + '</div>' + (d.realisasi && d.realisasi.Hasil_Kunjungan ? '<div class="k small muted mt-s">Hasil kunjungan</div><div>' + esc(d.realisasi.Hasil_Kunjungan) + '</div>' : '') + '</div>' +

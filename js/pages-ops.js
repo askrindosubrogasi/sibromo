@@ -8,8 +8,14 @@
   const langsung = () => A.boot.me.role === 'KP' || A.boot.me.role === 'RO';
   const milik = (j) => j && j.Kode_Unit === A.boot.me.unit;
   const lblBuat = () => (isBO() ? 'Buat Rencana' : 'Tambah Kegiatan');
-  // Produk yang pipeline-nya dicatat per cabang bank: KUR (semua bank), PEN, AKK → isian Nama Cabang Bank, No. CL opsional. Samakan dengan produkCabangBank_() di Pipeline.gs.
+  // Produk yang pipeline & jadwalnya dicatat per cabang bank: KUR (semua bank), PEN, AKK → isian Nama Cabang Bank, No. CL opsional. Samakan dengan produkCabangBank_() di Pipeline.gs.
   const cabangBank = (kode) => { const p = A.prod(kode); return (p ? !/^NON/i.test(p.Kategori) : /^KUR/.test(kode)) || ['PEN', 'AKK'].indexOf(kode) > -1; };
+  const kelompok = (kode) => (!kode ? '' : cabangBank(kode) ? 'bank' : 'debitur');
+  /** Dipanggil saat Produk berganti: isian nama & CL tiap kelompok disimpan terpisah agar nama debitur tidak terbawa menjadi nama cabang bank. */
+  function pemisahKelompok(kode0) {
+    let kel = kelompok(kode0); const draf = {};
+    return (kode, v) => { const k = kelompok(kode); if (k === kel) return; if (kel) draf[kel] = [v.Nama_Debitur, v.Nomor_CL]; const s = draf[k] || []; v.Nama_Debitur = s[0] || ''; v.Nomor_CL = s[1] || ''; kel = k; };
+  }
   const prodOpsi = () => (A.boot.produk || []).filter((p) => p.Produk_Code !== 'KUR').map((p) => [p.Produk_Code, p.Nama_Produk]);
   const tujuanOpsi = () => (A.boot.tujuan || []).map((t) => [t.Nama, t.Nama]);
   const wajibTarget1 = (t) => { const x = (A.boot.tujuan || []).filter((y) => y.Nama === t)[0]; return x ? String(x.Wajib_Target).toUpperCase() === 'YA' : /penagihan|negosiasi|agunan/i.test(t || ''); };
@@ -89,7 +95,7 @@
   function kartuJadwal(j) {
     const menunggu = j.Status_Approval === 'Menunggu' && (j.Status_Jadwal === 'Planned' || j.Status_Jadwal === 'Rescheduled');
     return '<div class="item" data-jd="' + esc(j.ID_Jadwal) + '" style="cursor:pointer"><div class="body"><div class="row between"><div class="tags" style="margin:0">' + stPill(j.Status_Jadwal) + (unitNonBO(j) ? pill('Kegiatan ' + unitNonBO(j) + ' · tanpa approval', 'navy') : '') + (j.Status_Approval === 'Dikembalikan' ? pill('Dikembalikan RO', 'bad') : '') + (j.Dibatalkan_KP ? pill('Dibatalkan KP', 'bad') : '') + '</div><span class="muted small">' + tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + esc(j.Jam_Kunjungan) : '') + '</span></div>' +
-      '<div class="ttl mt-s">' + esc(j.Nama_Debitur) + ' <span class="cl">' + esc(j.Nomor_CL) + '</span></div><div class="meta">' + katPill(j.Produk_Code) + '<span>Tujuan: <b>' + esc(j.Tujuan) + '</b></span>' + (isBO() ? '' : '<span>' + esc(A.unitNama(j.Kode_Unit)) + ' · ' + esc(j.Nama_PIC) + '</span>') + '</div>' +
+      '<div class="ttl mt-s">' + esc(j.Nama_Debitur) + (j.Nomor_CL ? ' <span class="cl">' + esc(j.Nomor_CL) + '</span>' : '') + '</div><div class="meta">' + katPill(j.Produk_Code) + '<span>Tujuan: <b>' + esc(j.Tujuan) + '</b></span>' + (isBO() ? '' : '<span>' + esc(A.unitNama(j.Kode_Unit)) + ' · ' + esc(j.Nama_PIC) + '</span>') + '</div>' +
       '<div class="box row between"><span class="muted">Target Recoveries</span><b class="big">' + (j.Target_Recoveries ? rp(j.Target_Recoveries) : '–') + '</b></div>' +
       '<div class="meta">' + (menunggu ? '<span class="warn">' + ic('clock', 'sm') + ' Menunggu approval RO</span>' : '<span>' + ic('pin', 'sm') + ' ' + esc(j.Alamat_Kunjungan) + '</span>') + (j.Catatan_RO ? '<span>Catatan RO: <b>' + esc(j.Catatan_RO) + '</b></span>' : '') + '</div>' +
       (milik(j) && j.Status_Jadwal === 'Approved' && j.Tanggal_Kunjungan <= today() ? '<a class="btn pri block mt" href="#/realisasi/' + encodeURIComponent(j.ID_Jadwal) + '">Isi Realisasi ' + ic('cr', 'sm') + '</a>' : '') + '</div></div>';
@@ -113,7 +119,7 @@
       const j = d.jadwal, re = d.realisasi, me = A.boot.me;
       const bisaEdit = milik(j) && (langsung() ? ['Planned', 'Rescheduled', 'Approved'].indexOf(j.Status_Jadwal) > -1 : ['Planned', 'Rescheduled'].indexOf(j.Status_Jadwal) > -1 && j.Status_Approval !== 'Disetujui');
       m.body.innerHTML = '<div class="tags">' + stPill(j.Status_Jadwal) + (unitNonBO(j) ? pill('Kegiatan ' + unitNonBO(j) + ' · tanpa approval', 'navy') : pill('Approval: ' + j.Status_Approval, j.Status_Approval === 'Disetujui' ? 'good' : j.Status_Approval === 'Dikembalikan' ? 'bad' : 'warn')) + katPill(j.Produk_Code) + (j.Dibatalkan_KP ? pill('Dibatalkan KP: ' + j.Dibatalkan_KP, 'bad') : '') + '</div>' +
-        '<h2 class="mt-s">' + esc(j.Nama_Debitur) + ' <span class="muted small">' + esc(j.Nomor_CL) + '</span></h2><div class="kv mt">' +
+        '<h2 class="mt-s">' + esc(j.Nama_Debitur) + (j.Nomor_CL ? ' <span class="muted small">' + esc(j.Nomor_CL) + '</span>' : '') + '</h2><div class="kv mt">' +
         [['Tanggal', tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + j.Jam_Kunjungan : '')], [unitNonBO(j) ? 'Unit' : 'Kantor Cabang', A.unitNama(j.Kode_Unit)], ['PIC', j.Nama_PIC], ['Tujuan', j.Tujuan], ['SHS', rp(j.SHS)], ['Target Recoveries', j.Target_Recoveries ? rp(j.Target_Recoveries) : '–'],
           ['Alamat', j.Alamat_Kunjungan], ['Koordinat', j.Latitude ? '<a href="' + esc(j.Link_Maps || 'https://www.google.com/maps?q=' + j.Latitude + ',' + j.Longitude) + '" target="_blank" rel="noopener">' + (+j.Latitude).toFixed(5) + ', ' + (+j.Longitude).toFixed(5) + '</a>' : '–'], ['No. Pipeline', j.Nomor_Pipeline || '–'], ['Diajukan', A.waktu(j.Diajukan_Pada)],
           ['Diputuskan', j.Diputuskan_Pada ? A.waktu(j.Diputuskan_Pada) + ' · ' + esc(j.Diputuskan_Oleh) : '–'], ['Catatan RO', j.Catatan_RO || '–']].concat(j.Tanggal_Lama ? [['Tanggal lama', tgl(j.Tanggal_Lama)], ['Alasan perubahan', j.Alasan_Perubahan]] : []).concat(j.Keterangan ? [['Keterangan', j.Keterangan]] : [])
@@ -162,31 +168,55 @@
   function formJadwal(el, j) {
     const me = A.boot.me, pics = (A.boot.pics || []).filter((p) => p.unit === me.unit);
     el.innerHTML = '<div class="page-h"><div><a href="#/jadwal" class="small">' + ic('cl', 'sm') + ' Jadwal Kegiatan</a><h1>' + (langsung() ? (j ? 'Ubah Kegiatan' : 'Tambah Kegiatan') : (j ? 'Ubah Rencana Kunjungan' : 'Buat Rencana Kunjungan')) + '</h1><p>' + (langsung() ? 'Kegiatan ' + (me.role === 'RO' ? 'RO' : 'Kantor Pusat') + ' dicatat langsung tanpa approval dan dapat direalisasi pada harinya. Reminder H-1 dan Hari H tetap berjalan.' : 'Rencana diajukan ke RO. Reminder H-1 dan Hari H berjalan setelah disetujui.') + '</p></div></div><div class="card"><div class="card-b" id="fbox"></div><div class="savebar"><a class="btn" href="#/jadwal">Batal</a><button class="btn pri" id="simpan">' + ic(langsung() ? 'check' : 'send', 'sm') + (langsung() ? 'Simpan Kegiatan' : 'Simpan & Ajukan ke RO') + '</button></div></div>';
-    let pt = null;
+    let pt = null, pipa = [];
+    // pilihan pipeline aktif sesuai produk; kaitan yang sudah tersimpan tetap tampil walau pipeline-nya sudah selesai
+    const opsiPipa = (v) => {
+      const l = pipa.filter((p) => p.Produk_Code === v.Produk_Code).map((p) => [p.Nomor_Pipeline, p.Nama_Debitur + ' · sisa ' + A.M(p.Sisa) + ' · ' + p.Nomor_Pipeline]);
+      if (v.Nomor_Pipeline && !l.some((o) => o[0] === v.Nomor_Pipeline)) l.push([v.Nomor_Pipeline, v.Nomor_Pipeline]);
+      return l;
+    };
+    const segarPipa = () => { const s = $('[data-k="Nomor_Pipeline"]', el), v = f.values(); if (s) s.innerHTML = '<option value="">Tanpa pipeline</option>' + opsiPipa(v).map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === v.Nomor_Pipeline ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join(''); };
+    const cariPipa = (no) => pipa.filter((p) => p.Nomor_Pipeline === no)[0];
+    const pilihPipa = (no, v, api) => { const p = cariPipa(no); if (!p) return; api.set('Nama_Debitur', p.Nama_Debitur); api.set('Nomor_CL', p.Nomor_CL || ''); api.set('SHS', p.Outstanding_SHS); };
+    const pisah = pemisahKelompok(j && j.Produk_Code);
+    // ganti produk: kaitan pipeline beserta isian yang berasal darinya dilepas
+    const gantiProduk = (kode, v) => { if (v.Nomor_Pipeline) { v.Nomor_Pipeline = ''; v.Nama_Debitur = ''; v.Nomor_CL = ''; v.SHS = ''; } pisah(kode, v); };
+    const cariNanti = A.debounce((cl, api) => cariCL(cl, api), 600);
+    const ketikCL = (cl, v, api) => { const p = cariPipa(v.Nomor_Pipeline); if (p && p.Nomor_CL && String(cl).trim().toLowerCase() !== String(p.Nomor_CL).toLowerCase()) api.set('Nomor_Pipeline', ''); cariNanti(cl, api); };
     const f = buatForm([
       { section: 'Kegiatan', icon: 'cal' },
       { k: 'Tanggal_Kunjungan', label: 'a. Tanggal Kunjungan', type: 'date', req: 1, min: today(), check: (x) => (x && x < today() ? 'Tidak boleh tanggal lampau.' : '') },
       { k: 'Jam_Kunjungan', label: 'Jam (opsional)', type: 'time' },
       { k: 'Username_PIC', label: 'b. Nama PIC', type: 'select', req: 1, opts: pics.map((p) => [p.username, p.nama]) },
       { k: 'kc', label: isBO() ? 'c. Kantor Cabang' : 'c. Unit', readonly: 1 },
-      { section: 'Debitur', icon: 'user' },
-      { k: 'Nomor_CL', label: 'e. Nomor CL', req: 1, help: 'Bila CL sudah ada di Pipeline, data debitur terisi otomatis.', onChange: A.debounce((v, all, api) => cariCL(v, api), 600) },
-      { k: 'Nama_Debitur', label: 'd. Nama Debitur/Principal', req: 1 },
-      { k: 'Produk_Code', label: 'f. Produk', type: 'select', req: 1, opts: prodOpsi },
+      { section: 'Produk & debitur', icon: 'user' },
+      { k: 'Produk_Code', label: 'd. Produk', type: 'select', req: 1, opts: prodOpsi, onChange: gantiProduk, help: 'Isian berikutnya menyesuaikan produk yang dipilih.' },
+      { k: 'Nomor_Pipeline', label: 'Pipeline terkait (opsional)', type: 'select', ph: 'Tanpa pipeline', opts: opsiPipa, onChange: pilihPipa, help: 'Pilih bila kunjungan ini untuk pipeline yang sudah ada: nama, No. CL, dan SHS terisi otomatis.', when: (v) => isBO() && !!v.Produk_Code },
+      { k: 'Nama_Debitur', label: 'e. Nama Debitur/Principal', req: 1, when: (v) => kelompok(v.Produk_Code) === 'debitur' },
+      { k: 'Nomor_CL', label: 'f. Nomor Register/CL', req: 1, help: 'Bila CL sudah pernah dipakai, data debitur terisi otomatis.', onChange: ketikCL, when: (v) => kelompok(v.Produk_Code) === 'debitur' },
+      { k: 'Nama_Debitur', label: 'e. Nama Cabang Bank', req: 1, ph: 'mis. BRI Cabang Veteran', when: (v) => kelompok(v.Produk_Code) === 'bank' },
+      { k: 'Nomor_CL', label: 'f. Nomor Register/CL (opsional)', help: 'Boleh dikosongkan. Bila CL sudah pernah dipakai, data terisi otomatis.', onChange: ketikCL, when: (v) => kelompok(v.Produk_Code) === 'bank' },
       { k: 'SHS', label: 'g. SHS (Rp)', type: 'money', req: 1 },
-      { k: 'Nomor_Pipeline', label: 'Nomor Pipeline terkait', readonly: 1, ph: 'otomatis dari CL' },
       { section: 'Tujuan & target', icon: 'target' },
       { k: 'Tujuan', label: 'i. Tujuan Kunjungan / Kegiatan (boleh lebih dari satu)', type: 'multi', req: 1, full: 1, opts: tujuanOpsi, help: 'Pilih <b>Rekonsiliasi</b> bila kunjungan ini untuk rekonsiliasi: bagian Hasil Rekonsiliasi akan muncul saat mengisi realisasi.' },
       { k: 'Target_Recoveries', label: 'j. Target Recoveries (Rp)', type: 'money', req: (v) => wajibTarget(v.Tujuan), positif: 1, help: 'Wajib > 0 untuk Penagihan, Negosiasi, Monitoring Agunan.', check: (x, v) => (wajibTarget(v.Tujuan) && !(num(x) > 0) ? 'Target recoveries wajib > 0.' : '') },
       { k: 'Keterangan', label: 'k. Keterangan', type: 'textarea', full: 1, rows: 2 },
       { section: 'Lokasi', icon: 'pin' },
       { k: 'Alamat_Kunjungan', label: 'h. Alamat Kunjungan', type: 'textarea', req: 1, full: 1, rows: 2 },
-      { k: 'peta', label: 'Titik koordinat (dianjurkan)', type: 'custom', full: 1, render: (box, v) => { peta(box, { lat: v.Latitude, lng: v.Longitude, sumberLink: 'Link Google Maps', onPick: (a, b) => { v.Latitude = a; v.Longitude = b; }, onLink: (l) => (v.Link_Maps = l) }).then((p) => (pt = p)); } }
-    ], Object.assign({ Username_PIC: me.username, kc: me.unitNama }, j || {}));
+      { k: 'peta', label: 'Titik koordinat (dianjurkan)', type: 'custom', full: 1, tetap: 1, render: (box, v) => { peta(box, { lat: v.Latitude, lng: v.Longitude, sumberLink: 'Link Google Maps', onPick: (a, b) => { v.Latitude = a; v.Longitude = b; }, onLink: (l) => (v.Link_Maps = l) }).then((p) => (pt = p)); } }
+    ], Object.assign({ Username_PIC: me.username, kc: me.unitNama }, j || {}), { picu: ['Produk_Code'] });
     $('#fbox', el).appendChild(f.el);
+    // pipeline aktif BO dimuat di latar; pilihan disegarkan tanpa menggambar ulang form
+    if (isBO()) get('pipeline.list', { status: 'Aktif', per: 1000 }, { ttl: 60 }).then((d) => {
+      pipa = (d && d.rows) || []; segarPipa();
+    }).catch(() => { });
     async function cariCL(cl, api) {
       if (!cl || cl.length < 3) return;
-      try { const r = await get('jadwal.cariCL', { cl }, { ttl: 60, solo: true }); if (!r) return; ['Nama_Debitur', 'Produk_Code', 'SHS', 'Nomor_Pipeline', 'Alamat_Kunjungan'].forEach((k) => { if (r[k] !== undefined && r[k] !== '' && !api.get(k)) api.set(k, r[k]); }); if (r.Nomor_Pipeline) api.set('Nomor_Pipeline', r.Nomor_Pipeline); toast('Data debitur terisi dari ' + (r.sumber === 'pipeline' ? 'Pipeline ' + (r.Nomor_Pipeline || '') : 'jadwal sebelumnya') + '.', 'good'); } catch (e) { }
+      try {
+        const r = await get('jadwal.cariCL', { cl }, { ttl: 60, solo: true });
+        if (!r || String(api.get('Nomor_CL') || '').trim() !== String(cl).trim()) return;                       // CL/produk sudah diganti selagi mencari
+        if (r.Produk_Code && r.Produk_Code !== api.get('Produk_Code')) { toast('CL ini tercatat pada produk ' + ((A.prod(r.Produk_Code) || {}).Nama_Produk || r.Produk_Code) + '. Periksa pilihan produk.', 'bad'); return; }
+        ['Nama_Debitur', 'SHS', 'Alamat_Kunjungan'].forEach((k) => { if (r[k] !== undefined && r[k] !== '' && !api.get(k)) api.set(k, r[k]); }); if (r.Nomor_Pipeline) { api.set('Nomor_Pipeline', r.Nomor_Pipeline); segarPipa(); } toast('Data terisi dari ' + (r.sumber === 'pipeline' ? 'Pipeline ' + (r.Nomor_Pipeline || '') : 'jadwal sebelumnya') + '.', 'good'); } catch (e) { }
     }
     $('#simpan', el).onclick = async (e) => {
       if (!f.validate()) return toast('Periksa isian yang ditandai.', 'bad');
@@ -207,7 +237,7 @@
         if (st.tab === 'perlu') swr('jadwal.list', Object.assign({ realisasi: 1, dari: addD(today(), -60), sampai: today(), urut: 'lama', per: 200 }, isBO() ? {} : { milik: 1 }), (d) => { if (aktif() && st.tab === 'perlu') $('#isi', el).innerHTML = d.rows.length ? '<div class="items">' + d.rows.map(kartuJadwal).join('') + '</div>' : kosong('Tidak ada jadwal yang perlu direalisasi', 'Jadwal Approved akan muncul di sini pada hari kunjungan.'); });
         else swr('realisasi.list', { dari: addD(today(), -90), per: 100 }, (d) => {
           if (!aktif() || st.tab !== 'riwayat') return;
-          $('#isi', el).innerHTML = tabel([{ l: 'Tanggal', f: (r) => tgl(r.Tanggal_Realisasi, false) }, { l: 'Debitur', f: (r) => '<span class="t-main">' + esc(r.Nama_Debitur) + '</span><div class="t-sub">' + esc(r.Nomor_CL) + ' · ' + esc(r.Tujuan) + '</div>' }, { l: 'Hasil', f: (r) => pill(r.Hasil_Penagihan, r.Hasil_Penagihan === 'Bayar' ? 'good' : r.Hasil_Penagihan === 'Janji Bayar' ? 'info' : 'warn') }, { l: 'Tertagih', n: 1, f: (r) => rp(r.Nominal_Tertagih) }, { l: 'Foto', f: (r) => pill(r.Metode_Baca_Tanggal || '-', 'navy') }, { l: 'Jarak', n: 1, f: (r) => (r.Jarak_Rencana_M !== '' ? '<span class="' + (r.Flag_Jarak === 'YA' ? 'bad' : '') + '">' + r.Jarak_Rencana_M + ' m</span>' : '–') }], d.rows, { klik: true });
+          $('#isi', el).innerHTML = tabel([{ l: 'Tanggal', f: (r) => tgl(r.Tanggal_Realisasi, false) }, { l: 'Debitur', f: (r) => '<span class="t-main">' + esc(r.Nama_Debitur) + '</span><div class="t-sub">' + (r.Nomor_CL ? esc(r.Nomor_CL) + ' · ' : '') + esc(r.Tujuan) + '</div>' }, { l: 'Hasil', f: (r) => pill(r.Hasil_Penagihan, r.Hasil_Penagihan === 'Bayar' ? 'good' : r.Hasil_Penagihan === 'Janji Bayar' ? 'info' : 'warn') }, { l: 'Tertagih', n: 1, f: (r) => rp(r.Nominal_Tertagih) }, { l: 'Foto', f: (r) => pill(r.Metode_Baca_Tanggal || '-', 'navy') }, { l: 'Jarak', n: 1, f: (r) => (r.Jarak_Rencana_M !== '' ? '<span class="' + (r.Flag_Jarak === 'YA' ? 'bad' : '') + '">' + r.Jarak_Rencana_M + ' m</span>' : '–') }], d.rows, { klik: true });
           $$('tr[data-i]', el).forEach((tr) => (tr.onclick = () => detailJadwal(d.rows[+tr.dataset.i].ID_Jadwal)));
         });
       };
@@ -234,7 +264,7 @@
     let pt = null, pdfP = re.PDF_Pendukung || '';
     const dokBA = String(rk.Dokumen_BA || rk.PDF_BA || '').split(',').map((x) => x.trim()).filter(String).map((id, i) => ({ id, nama: 'Berita Acara ' + (i + 1) + ' (tersimpan)' }));
     el.innerHTML = '<div class="page-h"><div><a href="#/realisasi" class="small">' + ic('cl', 'sm') + ' Realisasi Kegiatan</a><h1>Isi Realisasi Kegiatan</h1></div>' + stPill(j.Status_Jadwal) + '</div>' +
-      '<div class="card pad"><div class="row between"><span class="small muted">Debitur & Nomor CL</span>' + katPill(j.Produk_Code) + '</div><h2 class="mt-s">' + esc(j.Nama_Debitur) + ' · ' + esc(j.Nomor_CL) + '</h2><div class="kv mt"><div><div class="k">Tujuan</div><div class="v">' + esc(j.Tujuan) + '</div></div><div><div class="k">Jadwal</div><div class="v">' + tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + esc(j.Jam_Kunjungan) : '') + '</div></div><div><div class="k">Target Recoveries</div><div class="v">' + (j.Target_Recoveries ? rp(j.Target_Recoveries) : '–') + '</div></div><div><div class="k">Alamat</div><div class="v">' + esc(j.Alamat_Kunjungan) + '</div></div></div></div>' +
+      '<div class="card pad"><div class="row between"><span class="small muted">' + (cabangBank(j.Produk_Code) ? 'Cabang bank' : 'Debitur') + (j.Nomor_CL ? ' & Nomor CL' : '') + '</span>' + katPill(j.Produk_Code) + '</div><h2 class="mt-s">' + esc(j.Nama_Debitur) + (j.Nomor_CL ? ' · ' + esc(j.Nomor_CL) : '') + '</h2><div class="kv mt"><div><div class="k">Tujuan</div><div class="v">' + esc(j.Tujuan) + '</div></div><div><div class="k">Jadwal</div><div class="v">' + tgl(j.Tanggal_Kunjungan) + (j.Jam_Kunjungan ? ' · ' + esc(j.Jam_Kunjungan) : '') + '</div></div><div><div class="k">Target Recoveries</div><div class="v">' + (j.Target_Recoveries ? rp(j.Target_Recoveries) : '–') + '</div></div><div><div class="k">Alamat</div><div class="v">' + esc(j.Alamat_Kunjungan) + '</div></div></div></div>' +
       '<div class="card mt"><div class="card-b" id="fbox"></div><div class="card-b" style="border-top:1px solid var(--border)"><h3>5. Validasi Foto Bukti (wajib 1–3 foto)</h3><p class="small muted">Tanggal foto (EXIF, atau watermark lewat OCR bila EXIF kosong) harus sama dengan tanggal kunjungan ' + tgl(j.Tanggal_Kunjungan) + '. Foto yang tidak sesuai ditolak dan tidak disimpan.</p><label class="drop" id="drop">' + ic('image') + ' Unggah Foto dari Galeri<input type="file" accept="image/*" multiple hidden id="fin"></label><div class="photos mt" id="fotos"></div></div>' +
       '<div class="card-b" style="border-top:1px solid var(--border)"><h3>6. Lokasi Kegiatan (GPS)</h3><p class="small muted">Pin otomatis dari EXIF foto atau GPS HP; dapat digeser/ketuk peta (tercatat "Pilih di Peta"). Dianjurkan, tidak wajib.</p><div id="peta"></div></div>' +
       '<div class="card-b" style="border-top:1px solid var(--border)"><h3>7. Bukti Pendukung (opsional)</h3><div class="row"><button class="btn" id="pdfP">' + ic('doc', 'sm') + 'Unggah PDF (maks. 5 MB)</button><span class="small" id="pdfPInfo">' + (pdfP ? 'PDF tersimpan' : '') + '</span></div></div>' +
@@ -408,10 +438,7 @@
   function formPipeline(el, p) {
     const me = A.boot.me, pics = (A.boot.pics || []).filter((x) => x.unit === me.unit), prob = (k) => +(A.boot.cfg['PROB_' + k] || { P1: 0.9, P2: 0.5, P3: 0.25 }[k] || 0);
     let pdf = p ? p.PDF_Bukti : '', pdfNama = '', siap = false;
-    // isian nama & CL mengikuti kelompok produk; isian tiap kelompok disimpan terpisah agar nama debitur tidak terbawa menjadi nama cabang bank
-    const kelompok = (kode) => (!kode ? '' : cabangBank(kode) ? 'bank' : 'debitur'), draf = {};
-    let kel = kelompok(p && p.Produk_Code);
-    const gantiProduk = (kode, v) => { const k = kelompok(kode); if (k === kel) return; if (kel) draf[kel] = [v.Nama_Debitur, v.Nomor_CL]; const s = draf[k] || []; v.Nama_Debitur = s[0] || ''; v.Nomor_CL = s[1] || ''; kel = k; };
+    const gantiProduk = pemisahKelompok(p && p.Produk_Code);   // isian nama & CL mengikuti kelompok produk
     // pipeline Perlu Tindak Lanjut: boleh diubah ke P1 tanpa PDF bukti (sama dengan aturan server)
     const bebasPdf = !!p && (p.Perlu_Tindak_Lanjut === 'YA' || (p.Prioritas === 'P1' && !p.PDF_Bukti));
     el.innerHTML = '<div class="page-h"><div><a href="#/pipeline" class="small">' + ic('cl', 'sm') + ' Pipeline Recoveries</a><h1>' + (p ? 'Ubah Pipeline ' + esc(p.Nomor_Pipeline) : 'Pipeline Baru') + '</h1><p>' + (p && p.Status_Approval === 'Disetujui' ? 'Perubahan nilai, prioritas, atau target tanggal memerlukan approval ulang RO.' : 'Nomor pipeline dibuat otomatis oleh server saat disimpan.') + '</p></div></div><div class="card"><div class="card-b" id="fbox"></div><div class="savebar"><a class="btn" href="#/pipeline">Batal</a><button class="btn pri" id="simpan">' + ic('send', 'sm') + 'Simpan & Ajukan</button></div></div>';
