@@ -1,5 +1,5 @@
 /* SiBroMo 3.0 — Kinerja Hari Ini (khusus KP): panggung seperti Mode TV, isinya hanya hari ini dan menyegarkan diri tiap ± 15 detik.
-   6 slide: ringkasan · penerimaan per bank & produk · entry recoveries per BO · aktivitas BO · aktivitas RO · sedang online.
+   7 slide: ringkasan · penerimaan per bank & produk · entry recoveries per BO · aktivitas BO · aktivitas RO · sedang online · peringatan tanpa aktivitas.
    Aktivitas baru muncul sebagai pemberitahuan di slide mana pun. Data lama tetap tampil bila koneksi terputus. */
 (function () {
   'use strict';
@@ -19,7 +19,7 @@
   const IK = {
     recov: 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01', jadwal: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4', real: 'M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM9 10l2.2 2.2L15 8.5',
     pipe: 'M3 3v18h18M7 15l4-4 3 3 6-7', angg: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M16 14h.01', putus: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM8 12l3 3 5-6',
-    kembali: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', lain: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', users: 'M17 21a6 6 0 0 0-12 0M11 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21a5 5 0 0 0-4-4.9M16 3.1a4 4 0 0 1 0 7.8'
+    kembali: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', lain: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', awas: 'M12 3 2 20.5h20zM12 10v4.5M12 17.5h.01', ada: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM8 12l3 3 5-6', users: 'M17 21a6 6 0 0 0-12 0M11 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21a5 5 0 0 0-4-4.9M16 3.1a4 4 0 0 1 0 7.8'
   };
   const ic = (n) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (IK[n] || IK.lain) + '"/></svg>';
   const JN = { recov: 'Entry recoveries', jadwal: 'Rencana kegiatan', real: 'Realisasi kegiatan', pipe: 'Pipeline', angg: 'Anggaran' };
@@ -115,8 +115,8 @@
   function sBO(d) {
     const sel = (n, k) => '<td class="' + (n ? 'ada ' + k : '') + '">' + (n || '–') + '</td>';
     const t = d.bo.map((b) => '<tr><td><b>' + esc(nama(b.u)) + '</b><span>' + esc(roNama(b.u)) + '</span></td><td class="' + (b.recov ? 'ada recov' : '') + '">' + (b.recov ? (b.rp ? R(b.rp) : 'ya') : '–') + '</td>' + ['jadwal', 'real', 'pipe', 'angg'].map((k) => sel(b[k], k)).join('') + '<td>' + b.t.slice(0, 5) + '</td></tr>').join('');
-    const l = d.feed.filter((f) => f.r === 'BO'), diam = d.nBO - d.bo.length;
-    return head('04', 'Aktivitas Branch Office', 'Apa yang Dikerjakan BO Hari Ini', 'Entry recoveries, rencana dan realisasi kegiatan, pipeline, serta anggaran yang diajukan ke RO. <b>' + d.bo.length + '</b> BO sudah beraktivitas, <b>' + diam + '</b> belum.') +
+    const l = d.feed.filter((f) => f.r === 'BO'), diam = diamHariIni(d).bo.length;
+    return head('04', 'Aktivitas Branch Office', 'Apa yang Dikerjakan BO Hari Ini', 'Entry recoveries, rencana dan realisasi kegiatan, pipeline, serta anggaran yang diajukan ke RO. <b>' + (d.nBO - diam) + '</b> BO sudah beraktivitas, <b>' + diam + '</b> belum.') +
       '<div class="s-body"><div class="hi-2 l"><div class="tc hi-pan"><div class="scroller">' + (t ? '<table class="ttbl hi-t"><thead><tr><th>Branch Office</th><th>Recoveries</th><th>Rencana</th><th>Realisasi</th><th>Pipeline</th><th>Anggaran</th><th>Terakhir</th></tr></thead><tbody>' + t + '</tbody></table>' : kosong('Belum ada aktivitas BO hari ini', 'Tabel terisi begitu ada BO yang entry atau mengajukan.')) + '</div></div>' +
       '<div class="tc hi-pan"><div class="hi-ph"><b>Terbaru dari BO</b><span>' + d.jam.slice(0, 5) + ' WIB</span></div><div class="scroller">' + arus(l, 'Belum ada aktivitas BO', 'Menunggu aktivitas pertama hari ini.') + '</div></div></div></div>';
   }
@@ -140,11 +140,31 @@
     return head('06', 'Sedang Online', d.onRO + ' RO dan ' + d.onBO + ' BO Sedang Online', 'Online = aktif di SiBroMo dalam 6 menit terakhir. ' + (d.peta.length > 8 ? 'Nama yang lebih terang sudah masuk hari ini, tetapi sedang tidak aktif.' : 'Yang tidak online menampilkan jam masuk terakhir hari ini.')) +
       '<div class="s-body"><div class="hi-ols' + (d.peta.length > 8 ? ' padat' : '') + '">' + k + '</div></div>';
   }
+
+  // ---------------- 07 peringatan: tanpa aktivitas sama sekali
+  /** RO & BO yang hari ini belum melakukan apa pun (entry, pengajuan, realisasi, atau persetujuan). Masuk ke aplikasi saja belum dihitung. */
+  function diamHariIni(d) {
+    const urut = (l) => l.sort((a, b) => (a.on || a.masuk ? 1 : 0) - (b.on || b.masuk ? 1 : 0));       // yang belum masuk sama sekali lebih dulu
+    return { ro: urut(d.peta.filter((r) => !r.akt)), bo: [].concat.apply([], d.peta.map((r) => r.bo.filter((b) => !b.akt))), per: d.peta.map((r) => ({ u: r.u, nama: r.nama, n: r.bo.length, l: urut(r.bo.filter((b) => !b.akt)) })).filter((r) => r.l.length) };
+  }
+  function sAwas(d) {
+    const x = diamHariIni(d), semua = x.ro.concat(x.bo), belum = semua.filter((u) => !u.on && !u.masuk).length, sudah = semua.length - belum;
+    const kls = (u) => (u.on || u.masuk ? 'msk' : 'blm'), ket = (u) => (u.on ? 'online' : u.masuk ? 'masuk ' + u.masuk : 'belum masuk');
+    const ubin = (c, n, tot, lab, sm) => '<div class="tc hi-u hi-aw ' + c + (n ? '' : ' nol') + '"><span class="ik">' + ic(n ? 'awas' : 'ada') + '</span><div><div class="mid">' + n + (tot ? '<small>/' + tot + '</small>' : '') + '</div><div class="l">' + lab + '</div><div class="sm">' + sm + '</div></div></div>';
+    const ro = x.ro.map((r) => '<div class="hi-aro ' + kls(r) + '"><i></i><b>' + esc(r.nama) + '</b><span>' + ket(r) + '</span></div>').join('');
+    const bo = x.per.map((r) => '<div class="hi-agr"><h5>' + esc(r.nama) + '<span>' + (r.n === 1 ? '' : r.l.length === r.n ? 'semua ' : r.l.length + ' dari ') + r.n + ' BO</span></h5><div>' + r.l.map((b) => '<span class="' + kls(b) + '"><i></i><em>' + esc(nama(b.u).replace(/^BO /, '')) + '</em>' + (b.on || b.masuk ? '<small>' + (b.on ? 'online' : b.masuk) + '</small>' : '') + '</span>').join('') + '</div></div>').join('');
+    const beres = (t) => '<div class="hi-kosong beres">' + ic('ada') + '<b>' + t + '</b><span>Tidak ada yang perlu diingatkan.</span></div>';
+    return head('07', 'Peringatan', semua.length ? 'Belum Ada Aktivitas Sama Sekali Hari Ini' : 'Semua RO dan BO Sudah Beraktivitas Hari Ini', (d.kerja ? '' : '<b>Hari ini bukan hari kerja' + (d.libur ? ' (' + esc(d.libur) + ')' : '') + ', jadi daftar ini wajar.</b> ') + 'Belum ada entry, pengajuan, realisasi, atau persetujuan sampai pukul ' + d.jam.slice(0, 5) + ' WIB. Masuk ke aplikasi saja belum dihitung sebagai aktivitas.') +
+      '<div class="s-body"><div class="tg tg4">' + ubin('a', x.ro.length, d.nRO, 'RO tanpa aktivitas', 'Regional Office') + ubin('a', x.bo.length, d.nBO, 'BO tanpa aktivitas', 'Branch Office') + ubin('blm', belum, 0, 'Belum masuk hari ini', '<i class="ttk blm"></i>BO dan RO') + ubin('msk', sudah, 0, 'Sudah masuk, belum ada aktivitas', '<i class="ttk msk"></i>BO dan RO, dengan jam masuknya') + '</div>' +
+      '<div class="hi-2 aw"><div class="tc hi-pan"><div class="hi-ph"><b>Regional Office</b><span><b>' + x.ro.length + '</b> dari ' + d.nRO + '</span></div><div class="scroller">' + (ro || beres('Semua RO sudah beraktivitas')) + '</div></div>' +
+      '<div class="tc hi-pan"><div class="hi-ph"><b>Branch Office</b><span><b>' + x.bo.length + '</b> dari ' + d.nBO + '</span></div><div class="scroller">' + (bo ? '<div class="hi-ags">' + bo + '</div>' : beres('Semua BO sudah beraktivitas')) + '</div></div></div></div>';
+  }
   const kali = (n, per) => Math.max(1, Math.min(4, n / per));
   const susun = (d) => [
     { n: 'Ringkasan Hari Ini', f: () => sRingkas(S.d), k: () => 1.4 }, { n: 'Penerimaan per Bank & Produk', f: () => sTerima(S.d), k: () => 1.2 },
     { n: 'Entry Recoveries per BO', f: () => sEntry(S.d), k: () => kali(S.d.entry.length + S.d.mundur.length, 7) }, { n: 'Aktivitas Branch Office', f: () => sBO(S.d), k: () => kali(Math.max(S.d.bo.length, S.d.feed.length), 9) },
-    { n: 'Aktivitas Regional Office', f: () => sRO(S.d), k: () => kali(S.d.feed.filter((f) => f.r === 'RO').length, 7) }, { n: 'Sedang Online', f: () => sOnline(S.d), k: () => 1.2 }];
+    { n: 'Aktivitas Regional Office', f: () => sRO(S.d), k: () => kali(S.d.feed.filter((f) => f.r === 'RO').length, 7) }, { n: 'Sedang Online', f: () => sOnline(S.d), k: () => 1.2 },
+    { n: 'Peringatan: Tanpa Aktivitas', f: () => sAwas(S.d), k: () => kali(diamHariIni(S.d).bo.length, 40) }];
 
   // ---------------- pemutaran
   const durNow = () => { const s = S.slides[S.idx]; return S.dur * (s ? s.k() : 1); };

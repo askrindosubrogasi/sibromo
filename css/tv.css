@@ -2,7 +2,7 @@
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body.tv { background: #070b14; display: grid; place-items: center; font-family: var(--f); }
 :root[data-theme="light"] body.tv { background: #dfe6f3; }
-.stage-wrap { position: fixed; inset: 0; display: grid; place-items: center; }
+.stage-wrap { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }   /* kisi 1 kotak: panggung tetap di tengah walau jendela lebih kecil dari 1280×720 */
 .stage { width: 1280px; height: 720px; border-radius: 18px; overflow: hidden; position: relative; background: radial-gradient(1200px 700px at 85% 110%, rgba(29, 74, 133, .55), transparent 60%), radial-gradient(900px 500px at -10% -20%, rgba(239, 127, 38, .10), transparent 60%), linear-gradient(160deg, #0B1120 0%, #0F1A30 100%); color: var(--text); transform-origin: center center; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); display: flex; flex-direction: column; }
 :root[data-theme="light"] .stage { background: radial-gradient(1200px 700px at 85% 110%, rgba(13, 44, 81, .10), transparent 60%), linear-gradient(160deg, #F7F9FE 0%, #EEF2FA 100%); }
 .tv-prog { position: absolute; top: 0; left: 0; height: 4px; background: var(--orange); width: 0; z-index: 5; }
