@@ -4,9 +4,9 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.9.7';
+  const VERSI = '3.9.8';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.9.6';
+  const BACKEND_MIN = '3.9.8';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
@@ -105,7 +105,7 @@
   let online = true;
   function urlOk() { return CFG.GAS_URL && !/GANTI|XXXX/.test(CFG.GAS_URL); }
   const jeda = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  const LAMA = /realisasi\.foto|impor\.|dok\.simpan|laporan\.data|datauji\.|lb\.tetapkan|sistem\.rekap|libur\.sinkron|ai\.|analisa\.ai|tur\.tanya/;
+  const LAMA = /realisasi\.foto|impor\.|dok\.simpan|laporan\.|datauji\.|lb\.tetapkan|sistem\.rekap|libur\.sinkron|ai\.|analisa\.ai|tur\.tanya/;
   /** opt: baca (boleh diulang otomatis bila jaringan putus), sesudah (daftar baca di eksekusi yang sama), lengkap (kembalikan seluruh respons). */
   async function kirim(action, data, opt) {
     opt = opt || {};
@@ -272,6 +272,8 @@
     xlsx: () => (W.XLSX ? Promise.resolve(W.XLSX) : muatJs('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js').catch(() => muatJs('vendor/xlsx.full.min.js')).then(() => W.XLSX)),
     pdf: () => (W.jspdf && W.jspdf.jsPDF.API.autoTable ? Promise.resolve(W.jspdf) : muatJs('vendor/jspdf.umd.min.js').then(() => muatJs('vendor/jspdf.plugin.autotable.min.js')).then(() => W.jspdf)),
     leaflet: () => { muatCss('vendor/leaflet.css'); return W.L ? Promise.resolve(W.L) : muatJs('vendor/leaflet.js').then(() => { W.L.Icon.Default.imagePath = 'vendor/images/'; return W.L; }); },
+    pptx: () => (W.PptxGenJS ? Promise.resolve(W.PptxGenJS) : muatJs('vendor/pptxgen.bundle.js').then(() => W.PptxGenJS)),
+    lapBulanan: () => (W.LaporanBulanan ? Promise.resolve(W.LaporanBulanan) : muatJs('js/laporan-bulanan.js').then(() => W.LaporanBulanan)),
     exifr: () => (W.exifr ? Promise.resolve(W.exifr) : muatJs('vendor/exifr.lite.umd.js').then(() => W.exifr))
   };
 
@@ -456,7 +458,7 @@
   const MENU = {
     KP: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
       ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
-      ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv'],
+      ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'],
       ['admin', 'Kelola User & Master', 'users'], ['pengaturan', 'Pengaturan', 'gear']],
     RO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
       ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'],

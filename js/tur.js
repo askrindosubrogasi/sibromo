@@ -133,18 +133,25 @@
       tur: [{ sel: ['#list'], judul: 'Daftar percakapan', isi: 'Catatan masuk dan terkirim.' }, { sel: ['.page-h .acts'], judul: 'Kirim catatan', isi: { BO: 'BO membalas di dalam percakapan.', ALL: 'Mulai catatan baru.' } }] },
 
     { id: 'laporan', menu: 'laporan', peran: 'KP RO BO', ikon: 'down', judul: 'Laporan & Unduh',
-      ringkas: 'Laporan Kunjungan, Pipeline, Kinerja, dan Anggaran dalam Excel (.xlsx) atau PDF berkop, sesuai cakupan peran.',
-      langkah: ['Pilih **jenis laporan**.', 'Atur rentang **tanggal** dan filter lain.', 'Tekan **Pratinjau** untuk melihat isinya.', 'Tekan **Unduh Excel** atau **Unduh PDF**.'],
-      tur: [{ sel: ['#jen'], judul: 'Jenis laporan', isi: 'Kunjungan, pipeline, kinerja, atau anggaran.' }, { sel: ['#dari', '.filters'], judul: 'Rentang tanggal', isi: 'Periode laporan.' }, { sel: ['#prev', '.page-h .acts'], judul: 'Pratinjau & unduh', isi: 'Lihat dulu, lalu unduh Excel/PDF.' }] },
+      ringkas: 'Laporan Kinerja Subrogasi Bulanan (PPT/PDF), serta laporan Kunjungan, Pipeline, Kinerja, dan Anggaran dalam Excel (.xlsx) atau PDF berkop, sesuai cakupan peran.',
+      langkah: ['**Laporan Kinerja Subrogasi Bulanan** (kartu paling atas): pilih bulan pada **Laporan s.d. bulan**. Hanya bulan yang laporan keuangannya sudah diimpor dari Divisi Akuntansi yang tersedia.', { KP: 'Pilih **RO** atau **BO** bila ingin laporan tingkat RO/BO; biarkan **Nasional** untuk laporan KP.', RO: 'Pilih **BO** bila ingin laporan satu BO binaan; biarkan **Tingkat RO** untuk laporan RO.', BO: 'Laporan otomatis untuk kantor Anda.' },
+        'Tekan **Unduh PPT** (grafik dan tabel bisa disunting di PowerPoint) atau **Unduh PDF**. Buka **Isi laporan** untuk melihat daftar slide.', 'Untuk laporan lain: pilih **jenis laporan**, atur rentang **tanggal** dan filter, tekan **Pratinjau**, lalu **Unduh Excel** atau **Unduh PDF**.'],
+      tips: ['Laporan bulanan tidak memakai input harian BO, sehingga angkanya sama dengan laporan keuangan resmi.'],
+      tur: [{ sel: ['#lapbln'], judul: 'Laporan Kinerja Subrogasi Bulanan', isi: 'Pilih bulan dan cakupan, lalu unduh PPT atau PDF siap paparan.' }, { sel: ['#jen'], judul: 'Jenis laporan', isi: 'Kunjungan, pipeline, kinerja, atau anggaran.' }, { sel: ['#dari', '.filters'], judul: 'Rentang tanggal', isi: 'Periode laporan.' }, { sel: ['#prev', '.page-h .acts'], judul: 'Pratinjau & unduh', isi: 'Lihat dulu, lalu unduh Excel/PDF.' }] },
 
     { id: 'dokumen', menu: 'dokumen', peran: 'KP RO BO', ikon: 'book', judul: 'Dokumen & SOP',
       ringkas: { KP: 'Mengunggah dan mengelola SOP; versi lama disimpan berstatus Nonaktif.', ALL: 'Membaca dan mengunduh SOP serta dokumen subrogasi yang berlaku.' },
       langkah: { KP: ['Tekan **Unggah Dokumen**, isi judul/kategori, pilih PDF.', 'Nonaktifkan versi lama bila ada versi baru.'], ALL: ['Cari judul dokumen.', 'Tekan dokumen untuk membuka atau mengunduh.'] },
       tur: [{ sel: ['#q'], judul: 'Cari dokumen', isi: 'Ketik judul atau kategori.' }, { sel: ['#isi'], judul: 'Daftar dokumen', isi: 'Tekan untuk membuka.' }] },
 
-    { id: 'tv', menu: 'tv', peran: 'KP RO BO', ikon: 'tv', judul: 'Mode TV',
+    { id: 'tv', menu: 'tv', peran: 'RO BO', ikon: 'tv', judul: 'Mode TV',
       ringkas: 'Tampilan layar kantor: ringkasan, peringkat, dan peta yang berganti otomatis.',
-      langkah: ['Tekan menu **Mode TV**; tampilan terbuka di tab baru.', 'Tekan tombol layar penuh dan biarkan berjalan di TV kantor.', { BO: 'Pada slide **Peta Kinerja**, peta mendekat ke kantor Anda lalu menampilkan **kartu kinerja** berisi KUR, NON KUR, Gabungan, dan rincian per produk.', RO: 'Pada slide **Peta Kinerja**, peta mendekat ke wilayah RO Anda lalu menampilkan **kartu kinerja** tiap BO binaan bergantian.', KP: 'Pada slide **Peta Kinerja**, arahkan kursor ke gelembung untuk membuka **kartu kinerja** BO.' }, { KP: 'Tautan TV tanpa login dibuat di **Pengaturan → Mode TV** (Buat Kunci & Tautan Baru).' }] },
+      langkah: ['Tekan menu **Mode TV**; tampilan terbuka di tab baru.', 'Tekan tombol layar penuh dan biarkan berjalan di TV kantor.', { BO: 'Pada slide **Peta Kinerja**, peta mendekat ke kantor Anda lalu menampilkan **kartu kinerja** berisi KUR, NON KUR, Gabungan, dan rincian per produk.', RO: 'Pada slide **Peta Kinerja**, peta mendekat ke wilayah RO Anda lalu menampilkan **kartu kinerja** tiap BO binaan bergantian.' }] },
+    // KP: Mode TV dibuka dari Dashboard Kinerja (tidak ada di menu kiri)
+    { id: 'tvkp', menu: 'kinerja', peran: 'KP', ikon: 'tv', judul: 'Mode TV',
+      ringkas: 'Tampilan layar kantor: ringkasan, peringkat, dan peta yang berganti otomatis. Dibuka dari Dashboard Kinerja.',
+      langkah: ['Buka **Dashboard Kinerja**, lalu tekan tombol **Mode TV** di kanan atas; tampilan terbuka di tab baru.', 'Tekan tombol layar penuh dan biarkan berjalan di TV kantor.', 'Pada slide **Peta Kinerja**, arahkan kursor ke gelembung untuk membuka **kartu kinerja** BO.', 'Tautan TV tanpa login dibuat di **Pengaturan → Mode TV** (Buat Kunci & Tautan Baru).'],
+      tur: [{ sel: ['.page-h .acts a[href^="tv.html"]'], judul: 'Tombol Mode TV', isi: 'Membuka Mode TV di tab baru. Di sebelahnya ada **Kinerja Hari Ini**.' }] },
 
     { id: 'admin', menu: 'admin', peran: 'KP', ikon: 'users', judul: 'Kelola User & Master',
       ringkas: 'Pengguna, unit, produk, dan daftar pilihan; reset sandi dan sandi sementara.',

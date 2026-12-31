@@ -706,3 +706,21 @@ td.rk-tl { min-width: 180px; max-width: 300px; } td.rk-deb { min-width: 140px; }
 a.btn.hi-tombol:hover { text-decoration: none; }
 :root[data-theme="dark"] .btn.navy.hi-tombol { background: #1D4A85; border-color: #2B5C9C; }
 @media (prefers-reduced-motion: reduce) { .titik-live::after { animation: none; } }
+
+/* ===== 3.9.8: kartu Laporan Kinerja Subrogasi Bulanan (menu Laporan & Unduh) ===== */
+.lbn { overflow: hidden; }
+.lbn .lbn-h { justify-content: flex-start; flex-wrap: nowrap; gap: 14px; } .lbn-h p { margin: 2px 0 0; }
+.lbn-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--orange); color: #fff; }
+.lbn .filters { padding-bottom: 6px; } .lbn .filters .fld { min-width: 210px; }
+.lbn-b { padding: 10px 16px 4px; display: grid; gap: 12px; }
+.lbn-a { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lbn-k { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); min-width: 0; }
+.lbn-k span { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.lbn-k b { display: block; font-family: var(--f-h); font-size: 24px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.lbn-k b.good { color: var(--good); } .lbn-k b.warn { color: var(--warn); } .lbn-k b.bad { color: var(--bad); }
+.lbn-k small { display: block; font-size: 12.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.lbn .note-box { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; }
+.lbn .note-box .ic { flex: none; margin-top: 2px; } .lbn .note-box.warn { background: var(--warn-bg); color: var(--text); } .lbn .note-box.bad { background: var(--bad-bg); color: var(--text); }
+.lbn-d summary { cursor: pointer; font-weight: 600; font-size: 13.5px; width: fit-content; } .lbn-d ol { margin: 8px 0 0; padding-left: 26px; columns: 2; column-gap: 32px; font-size: 13px; color: var(--text-2); } .lbn-d li { break-inside: avoid; padding: 2px 0; } .lbn-d li b { color: var(--text); }
+.lbn-t { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 16px 16px; }
+@media (max-width: 767px) { .lbn-a { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lbn-k { padding: 10px 12px; } .lbn-k b { font-size: 19px; } .lbn .filters .fld { min-width: 0; } .lbn-d ol { columns: 1; } .lbn-t .btn { flex: 1; } .lbn-h { align-items: flex-start; } }
