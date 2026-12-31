@@ -4,7 +4,7 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.9.8';
+  const VERSI = '3.9.9';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
   const BACKEND_MIN = '3.9.8';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
@@ -34,7 +34,7 @@
     shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', trend: 'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6', db: 'M12 8c5 0 9-1.3 9-3s-4-3-9-3-9 1.3-9 3 4 3 9 3zM21 12c0 1.7-4 3-9 3s-9-1.3-9-3M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5',
     send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z', link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', copy: 'M9 9h13v13H9zM5 15H2V2h13v3',
     lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', check: 'M20 6 9 17l-5-5', doc: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5', bank: 'M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-7 10 7z',
-    target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', sidebar: 'M3 3h18v18H3zM9 3v18', money: 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01',
+    target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', sidebar: 'M3 3h18v18H3zM9 3v18', lipat: 'M11 17l-5-5 5-5M18 17l-5-5 5-5', money: 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01',
     building: 'M4 22V3h11v19M15 9h5v13M8 7h3M8 11h3M8 15h3M18 13h.01M18 17h.01M2 22h20', star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z', sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
     chart: 'M3 3v18h18M7 15l4-4 3 3 6-7', more: 'M5 12h.01M12 12h.01M19 12h.01', globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20'
   };
@@ -479,18 +479,59 @@
     if (bell) { bell.textContent = tot > 99 ? '99+' : tot; bell.hidden = !tot; }
   }
   function inisial(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase(); }
+  // ================= Menu samping yang bisa dilipat jadi kolom ikon (rail) — 3.9.9
+  // Laptop ≥ 1280 px : terbuka ↔ terlipat, isi halaman ikut melebar, pilihan diingat (sb_mini).
+  // Tablet 768–1279 px: terlipat; dibuka menimpa isi, menutup sendiri setelah menu dipilih.
+  // HP < 768 px      : tersembunyi; dibuka menimpa isi. Tombol « melipatnya jadi kolom ikon yang menetap di kiri (diingat, sb_rel), ditekan lagi = disembunyikan.
+  const Menu = {
+    timpa: false, RAIL_MIN: 360,
+    layar() { return W.innerWidth < 768 ? 'hp' : W.innerWidth < 1280 ? 'tab' : 'pc'; },
+    rel() { return this.layar() === 'hp' && W.innerWidth >= this.RAIL_MIN && !!store.get('sb_rel', false); },
+    terbuka() { return this.layar() === 'pc' ? !store.get('sb_mini', false) : this.timpa; },
+    kelas() { const l = this.layar(), b = this.terbuka(); return { lipat: !b, drawer: l === 'hp' && b, full: l === 'tab' && b, rel: this.rel() }; },
+    terap() {
+      const app = $('#app'); if (!app) return; const k = this.kelas(), l = this.layar(), b = !k.lipat; Object.keys(k).forEach((c) => app.classList.toggle(c, k[c]));
+      const t = $('.header [data-act="sidebar"]'), z = $('.sb-lipat'), nama = b ? 'Lipat menu' : 'Buka menu'; t.setAttribute('aria-expanded', b); t.setAttribute('aria-label', nama); t.title = nama;
+      const nz = l !== 'hp' ? nama : b && !k.rel && W.innerWidth >= this.RAIL_MIN ? 'Lipat jadi kolom ikon' : b ? 'Lipat menu' : 'Sembunyikan menu'; z.setAttribute('aria-label', nz); z.dataset.tip = nz; z.title = b ? nz : ''; z.classList.toggle('balik', !b && l !== 'hp'); this.tip(null);
+    },
+    set(b) { if (this.layar() === 'pc') store.set('sb_mini', !b); else this.timpa = b; this.terap(); },
+    alih() { this.set(!this.terbuka()); },
+    lipat() { if (this.layar() !== 'hp') return this.alih(); if (this.timpa) { this.timpa = false; store.set('sb_rel', true); } else store.set('sb_rel', false); this.terap(); },
+    tutup() { if (this.timpa) { this.timpa = false; this.terap(); } },
+    /** Nama menu di samping ikon saat terlipat. ms = tampil sebentar (layar sentuh). */
+    tip(el, ms) {
+      clearTimeout(this._t); if (this._tip) { this._tip.remove(); this._tip = null; }
+      if (!el || !el.dataset.tip || !$('#app.lipat')) return; const q = el.getBoundingClientRect(), n = D.createElement('div'); n.className = 'sb-tip'; n.setAttribute('aria-hidden', 'true'); n.textContent = el.dataset.tip; n.style.left = (q.right + 12) + 'px'; n.style.top = (q.top + q.height / 2) + 'px'; D.body.appendChild(n); this._tip = n; if (ms) this._t = setTimeout(() => this.tip(null), ms);
+    },
+    /** Menu yang sedang aktif selalu terlihat di daftar (menggulir daftar menunya saja, bukan halaman). */
+    tampak() { const n = $('.sb-nav'), a = n && $('.nav-a.on', n); if (!a) return; const y = a.offsetTop - n.offsetTop, z = 26; if (y - z < n.scrollTop) n.scrollTop = y - z; else if (y + a.offsetHeight + z > n.scrollTop + n.clientHeight) n.scrollTop = y + a.offsetHeight + z - n.clientHeight; },
+    pasang() {
+      const sb = $('#sidebar'), HOVER = W.matchMedia('(hover: hover)').matches, sasaran = (e) => e.target.closest && e.target.closest('[data-tip]'); let sx = 0, sy = 0;
+      if (HOVER) { sb.addEventListener('pointerover', (e) => this.tip(sasaran(e))); sb.addEventListener('pointerleave', () => this.tip(null)); }
+      sb.addEventListener('focusin', (e) => { const t = sasaran(e); if (t && t.matches(':focus-visible')) this.tip(t); }); sb.addEventListener('focusout', () => this.tip(null)); $('.sb-nav', sb).addEventListener('scroll', () => this.tip(null), { passive: true });
+      // HP: geser ke kiri = tutup/sembunyikan, geser kolom ikon ke kanan = buka
+      sb.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      sb.addEventListener('touchend', (e) => { if (this.layar() !== 'hp') return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); if (Math.abs(dx) < 45 || Math.abs(dx) < 2 * dy) return; if (dx > 0) this.set(true); else if (this.timpa) this.tutup(); else this.lipat(); }, { passive: true });
+      sb.addEventListener('transitionend', (e) => { if (e.target === sb && e.propertyName === 'width') this.tampak(); });
+      // setelah lebar isi selesai berubah: peta & elemen yang mengukur diri menyesuaikan
+      $('.main').addEventListener('transitionend', (e) => { if (e.target === e.currentTarget && e.propertyName === 'margin-left') W.dispatchEvent(new Event('resize')); });
+      this.terap();
+    }
+  };
+  ['(max-width: 767px)', '(max-width: 1279px)', '(max-width: ' + (Menu.RAIL_MIN - 1) + 'px)'].forEach((q) => { const m = W.matchMedia(q), f = () => { Menu.timpa = false; Menu.terap(); }; if (m.addEventListener) m.addEventListener('change', f); });
+  D.addEventListener('keydown', (e) => { if (e.key === 'Escape' && Menu.timpa && !$('.overlay') && !$('.tur-akar')) { Menu.tutup(); const t = $('.header [data-act="sidebar"]'); if (t) t.focus(); } });
   function renderShell() {
     const me = Sesi.me, root = $('#root');
     const lbl = me.role === 'KP' ? 'Kantor Pusat · KP-Nasional' : me.role === 'RO' ? 'Regional Office · ' + me.unit : 'Branch Office · ' + me.unit;
     const scope = me.role === 'KP' ? 'Kantor Pusat — Nasional' : me.unitNama + ' · ' + me.unit;
-    const mini = store.get('sb_mini', false);
-    root.innerHTML = '<div class="app' + (mini ? ' mini' : '') + (me.role !== 'BO' ? ' nobnav' : '') + '" id="app">' +
+    Menu.timpa = false; const km = Menu.kelas();
+    root.innerHTML = '<div class="app' + Object.keys(km).filter((c) => km[c]).map((c) => ' ' + c).join('') + (me.role !== 'BO' ? ' nobnav' : '') + '" id="app">' +
       '<aside class="sidebar" id="sidebar"><div class="sb-top">' + logoHtml('sibromo', 40, 'lg-full') + logoHtml('mark', 32, 'lg-mark') + '<span class="chip-ver">3.0</span></div>' +
-      '<div class="sb-unit"><div class="k"><i></i>' + esc(lbl) + '</div><div class="v">' + esc(me.unitNama) + '</div></div>' +
-      '<div class="sb-sec">' + (me.role === 'KP' ? 'Executive Command' : me.role === 'RO' ? 'Regional Command' : 'Menu Utama') + '</div><nav class="sb-nav" id="nav">' +
+      '<div class="sb-lip"><div><div class="sb-unit"><div class="k"><i></i>' + esc(lbl) + '</div><div class="v">' + esc(me.unitNama) + '</div></div>' +
+      '<div class="sb-sec">' + (me.role === 'KP' ? 'Executive Command' : me.role === 'RO' ? 'Regional Command' : 'Menu Utama') + '</div></div></div><nav class="sb-nav" id="nav" aria-label="Menu">' +
       menuPeran().map((m) => '<a class="nav-a" href="#/' + m[0] + '" data-nav="' + m[0] + '" data-tip="' + esc(m[1]) + '">' + ic(m[2]) + '<span class="lbl">' + esc(m[1]) + '</span>' + (m[3] ? '<span class="badge" data-badge="' + m[3] + '" hidden></span>' : '') + '</a>').join('') +
-      '</nav><div class="sb-bot"><a class="nav-a sb-out" data-act="keluar" data-tip="Keluar Sistem">' + ic('out') + '<span class="lbl">Keluar Sistem</span></a><div class="sb-foot">' + logoHtml('askrindo', 28) + '<span class="t">WIB · v' + VERSI + '</span></div></div></aside>' +
-      '<div class="main"><header class="header"><button class="icon-btn" data-act="sidebar" aria-label="Sembunyikan/munculkan menu">' + ic('menu') + '</button>' + logoHtml('sibromo', 28, 'hdr-logo') +
+      '</nav><div class="sb-bot"><a class="nav-a sb-out" data-act="keluar" data-tip="Keluar Sistem">' + ic('out') + '<span class="lbl">Keluar Sistem</span></a><div class="sb-foot"><div class="sb-mk">' + logoHtml('askrindo', 28) + '<span class="t">WIB · v' + VERSI + '</span></div><button class="sb-lipat" type="button" data-act="lipat" aria-controls="sidebar">' + ic('lipat') + '</button></div></div></aside>' +
+      '<div class="main"><header class="header"><button class="icon-btn" data-act="sidebar" aria-controls="sidebar" aria-label="Buka menu">' + ic('menu') + '</button>' + logoHtml('sibromo', 28, 'hdr-logo') +
       '<span class="scope-chip"><i></i>' + esc(scope) + '</span><div class="gsearch" id="gs">' + ic('search', 'sm') + '<input id="gsq" placeholder="Cari debitur, No. CL, No. pipeline" autocomplete="off"><div class="res" id="gsr" hidden></div></div>' +
       '<span class="hdr-sp"></span><button class="icon-btn gs-btn" data-act="cari" aria-label="Cari">' + ic('search') + '</button><span class="sync" id="sync"><i></i><span>Menyambung…</span></span>' +
       '<button class="icon-btn" data-act="tema" aria-label="Mode gelap/terang" id="btnTema">' + ic(D.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon') + '</button>' +
@@ -498,7 +539,7 @@
       '<div class="user-box" data-act="akun"><span class="avatar">' + esc(inisial(me.nama)) + '</span><span class="t"><b>' + esc(me.nama) + '</b><span>' + esc(me.role === 'KP' ? 'Divisi Subrogasi KP' : 'PIC ' + me.role + ' · ' + me.unit) + '</span></span>' + ic('cd', 'sm') + '</div></header>' +
       '<main class="content" id="page" tabindex="-1"></main></div>' +
       '<nav class="bnav" id="bnav">' + BNAV.map((b) => '<a href="' + (b[0] === '+' || b[0] === 'lainnya' ? '#' : '#/' + b[0]) + '" data-bn="' + b[0] + '" class="' + (b[0] === '+' ? 'plus' : '') + '">' + ic(b[2]) + '<span>' + b[1] + '</span></a>').join('') + '</nav></div>';
-    $$('[data-logo]').forEach(logoSwap);
+    $$('[data-logo]').forEach(logoSwap); Menu.pasang();
     $('.gs-btn').style.display = W.innerWidth < 1280 ? '' : 'none';
     setSync(syncAt ? 'ok' : 'busy');
     if (App.badge) setBadge(App.badge);
@@ -506,15 +547,16 @@
   // klik global
   D.addEventListener('click', (e) => {
     const a = e.target.closest('[data-act]'); const app = $('#app');
-    if (app && app.classList.contains('drawer') && !e.target.closest('#sidebar') && !(a && a.dataset.act === 'sidebar')) app.classList.remove('drawer');
+    if (app && Menu.timpa && !e.target.closest('#sidebar') && !e.target.closest('.tur-akar') && !(a && a.dataset.act === 'sidebar')) Menu.tutup();
     const bp = $('#bellPanel'); if (bp && !bp.hidden && !e.target.closest('#bellPanel') && !(a && a.dataset.act === 'bell')) bp.hidden = true;
     if (!e.target.closest('#gs')) { const r = $('#gsr'); if (r) r.hidden = true; }
     const bn = e.target.closest('[data-bn]');
-    if (bn && (bn.dataset.bn === '+' || bn.dataset.bn === 'lainnya')) { e.preventDefault(); if (bn.dataset.bn === '+') inputCepat(); else app.classList.add('drawer'); return; }
-    if (e.target.closest('.nav-a[href]') && W.innerWidth < 768) app.classList.remove('drawer');
+    if (bn && (bn.dataset.bn === '+' || bn.dataset.bn === 'lainnya')) { e.preventDefault(); if (bn.dataset.bn === '+') inputCepat(); else Menu.set(true); return; }
+    const nv = e.target.closest('.nav-a[href]'); if (nv) { if (Menu.timpa) Menu.tutup(); else if (Menu.rel()) Menu.tip(nv, 1100); }      // HP: kolom ikon tanpa kursor → nama menu tampil sebentar
     if (!a) return;
     const k = a.dataset.act;
-    if (k === 'sidebar') { if (W.innerWidth < 768) app.classList.toggle('drawer'); else if (W.innerWidth < 1280) app.classList.toggle('full'); else { app.classList.toggle('mini'); store.set('sb_mini', app.classList.contains('mini')); } }
+    if (k === 'sidebar') Menu.alih();
+    else if (k === 'lipat') Menu.lipat();
     else if (k === 'tema') { setTema(D.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); a.innerHTML = ic(D.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon'); }
     else if (k === 'keluar') keluar();
     else if (k === 'bell') bukaBell();
@@ -712,7 +754,7 @@
     const izin = menuPeran().map((m) => m[0]).concat(['akun']);
     if (!pg || (izin.indexOf(r.name) < 0 && !pg.bebas)) { pg = App.pages.beranda; r.name = 'beranda'; r.args = []; }
     App.page = r.name; App.args = r.args;
-    $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === r.name || (r.name === 'realisasi' && a.dataset.nav === 'realisasi')));
+    $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === r.name || (r.name === 'realisasi' && a.dataset.nav === 'realisasi'))); Menu.tampak();
     $$('[data-bn]').forEach((a) => a.classList.toggle('on', a.dataset.bn === r.name));
     const host = $('#page'); host.innerHTML = '';
     const el = D.createElement('div'); el.className = 'pg'; host.appendChild(el); // wadah baru per halaman: pendengar event lama ikut terbuang
@@ -783,7 +825,7 @@
   }
 
   // ================= Ekspor ke global
-  Object.assign(App, { ic, esc, $, $$, num, ribu, rp, rpPendek, M, Mn, pct, signPct, signM, kelas, BLN, BULAN, HARI, pd, ds, today, addD, tgl, tglS, waktu, ymNow, ymLabel, debounce, store,
+  Object.assign(App, { Menu, ic, esc, $, $$, num, ribu, rp, rpPendek, M, Mn, pct, signPct, signM, kelas, BLN, BULAN, HARI, pd, ds, today, addD, tgl, tglS, waktu, ymNow, ymLabel, debounce, store,
     terbilang, get, swr, act, kirim, ApiError, Cache, Lib, prefetch, pratinjau, daftarDetail, detailSenggang, kunciHalaman, menuPeranList: () => menuPeran(), menuPeranIds: () => menuPeran().map((m) => m[0]), toast, modal, konfirmasi, mintaTeks, sibuk, skel, kosong, pill, stPill, katPill, prod, unitNama, buatForm, tabel, pager, keB64, unduhBlob, bukaBerkas, pilihPdf,
     logoHtml, logoSwap, setTema, setBadge, Sesi, route, mulai, inisial });
   D.addEventListener('DOMContentLoaded', () => setTimeout(mulai, 0));

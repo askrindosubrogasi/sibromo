@@ -17,6 +17,7 @@
     { id: 'tampilan', peran: 'KP RO BO', ikon: 'home', judul: 'Mengenal tampilan & navigasi',
       ringkas: 'Menu utama, pencarian, lonceng notifikasi, status sinkron, tema, dan menu akun.',
       langkah: ['Menu utama ada di sisi kiri. Di HP, tekan tombol menu di kiri atas, atau pakai bilah bawah (Beranda, Jadwal, Input, Pipeline, Lainnya).',
+        'Tombol **☰** melipat menu jadi **kolom ikon** supaya isi halaman lebih lebar, dan membukanya lagi. Di HP, tombol **«** di bawah menu melipatnya jadi kolom ikon yang tetap tampil; tekan **«** sekali lagi untuk menyembunyikannya.',
         'Kolom **Cari** di atas: ketik nama debitur, Nomor CL, atau nomor pipeline untuk langsung membuka datanya.',
         'Ikon **lonceng** menampilkan hal yang perlu Anda tindak lanjuti: persetujuan, catatan baru, jadwal dikembalikan, pipeline lewat target.',
         'Penanda **Tersinkron** menunjukkan jam data terakhir diterima dari server. Bila muncul **Offline**, periksa koneksi internet.',
@@ -194,7 +195,7 @@
   const jeda = (ms) => new Promise((ok) => setTimeout(ok, ms));
   async function tungguEl(sel, ms) { const t0 = Date.now(); let el; while (!(el = cariEl(sel)) && Date.now() - t0 < (ms || 3500)) await jeda(80); return el; }
   const hp = () => W.innerWidth < 768;
-  function laci(buka) { const app = $('#app'); if (!app) return; if (buka && !app.classList.contains('drawer')) { app.classList.add('drawer'); Tur.laciKita = true; } if (!buka && Tur.laciKita) { app.classList.remove('drawer'); Tur.laciKita = false; } }
+  function laci(buka) { const app = $('#app'); if (!app) return; if (buka && !app.classList.contains('drawer')) { A.Menu.set(true); Tur.laciKita = true; } if (!buka && Tur.laciKita) { A.Menu.tutup(); Tur.laciKita = false; } }
 
   function mulaiTur(daftar, opsi) {
     tutupTur(true);
@@ -226,7 +227,7 @@
     let sel = s.sel;
     if (s.nav) {                                       // menu: di HP pakai bilah bawah bila ada, selain itu buka laci menu
       const bn = hp() ? cariEl(['#bnav [data-bn="' + s.nav + '"]']) : null;
-      if (bn) { laci(false); sel = ['#bnav [data-bn="' + s.nav + '"]']; } else { if (hp()) laci(true); else laci(false); sel = ['#sidebar [data-nav="' + s.nav + '"]']; await jeda(hp() ? 260 : 0); }
+      if (bn) { laci(false); sel = ['#bnav [data-bn="' + s.nav + '"]']; } else { if (hp()) laci(true); else laci(false); sel = ['#sidebar [data-nav="' + s.nav + '"]']; await jeda(hp() ? 320 : 0); }
     } else if (!s.rute) laci(false);
     const el = sel ? await tungguEl(sel, s.rute ? 3500 : 600) : null;
     if (Tur.i !== i || !Tur.akar) return;
