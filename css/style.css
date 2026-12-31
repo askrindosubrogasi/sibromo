@@ -697,3 +697,12 @@ td.rk-tl { min-width: 180px; max-width: 300px; } td.rk-deb { min-width: 140px; }
 .pg-k .chart { margin-top: 2px; } .chart .pg-v { font-weight: 600; fill: var(--text); } .chart .pg-th { stroke: var(--surface); stroke-width: 6; } .chart .pg-t { stroke: var(--text); stroke-width: 2; stroke-linecap: round; } .pg-lt { width: 14px; height: 0; border-top: 2px solid var(--text); border-radius: 1px; }
 .pg-kf { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 8px; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; } .pg-kf b { color: var(--text); font-weight: 600; } .pg-kf .good { color: var(--good); font-weight: 600; } .pg-kf .bad { color: var(--bad); font-weight: 600; }
 .pg-tb td:first-child, .pg-tb td.n { white-space: nowrap; } .pg-nihil { margin: 12px 0 0; } .pg-met { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); } .pg-kv { margin-bottom: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } @media (min-width: 768px) { .pg-kv { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+
+/* tombol Kinerja Hari Ini (Dashboard Kinerja, akun KP) */
+.titik-live { width: 9px; height: 9px; border-radius: 50%; background: #4ADE80; position: relative; flex: none; }
+.titik-live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #4ADE80; animation: titikLive 2s ease-out infinite; }
+@keyframes titikLive { from { transform: scale(1); opacity: .7; } to { transform: scale(2.4); opacity: 0; } }
+@media (min-width: 1200px) { .page-h.aksi3 { flex-wrap: nowrap; } .page-h.aksi3 > div:first-child { flex: 1 1 0; min-width: 0; } .page-h.aksi3 .row { flex-wrap: wrap; row-gap: 6px; } .page-h.aksi3 .acts { flex: none; } }   /* tiga tombol tetap di kanan judul */
+a.btn.hi-tombol:hover { text-decoration: none; }
+:root[data-theme="dark"] .btn.navy.hi-tombol { background: #1D4A85; border-color: #2B5C9C; }
+@media (prefers-reduced-motion: reduce) { .titik-live::after { animation: none; } }

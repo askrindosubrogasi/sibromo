@@ -44,7 +44,7 @@
       ringkas: 'Realisasi recoveries vs target: MtD, YtD/seasonal, full year, YoY, rincian per produk, RO, dan BO.',
       langkah: ['Pilih **Periode (Bulan)**.', { KP: 'Saring **RO**/**BO** bila ingin melihat satu wilayah atau unit.', RO: 'Saring **BO** binaan bila ingin melihat satu unit.', BO: 'Data otomatis untuk unit Anda.' },
         'Pilih **Kategori Produk**: Semua, KUR, atau NON KUR.', 'Baca kartu **MtD**, **YtD (seasonal)**, dan **Full Year** beserta gap terhadap target.',
-        'Di bawah, tab **Rincian per Produk** menampilkan A. KUR per bank dan B. NON KUR per produk' + '' + ', lalu tab **Per RO**/**Per BO** (KP & RO).', 'Tekan **Unduh Excel** untuk menyimpan tabel.'],
+        'Di bawah, tab **Rincian per Produk** menampilkan A. KUR per bank dan B. NON KUR per produk' + '' + ', lalu tab **Per RO**/**Per BO** (KP & RO).', 'Tekan **Unduh Excel** untuk menyimpan tabel.', { KP: 'Tekan **Kinerja Hari Ini** untuk layar pantau langsung: penerimaan hari ini per bank dan produk, aktivitas BO dan RO, serta siapa yang sedang online. Layar memperbarui diri tiap ± 15 detik.' }],
       tips: ['Bulan yang sudah diimpor KP memakai data **resmi**; bulan berjalan memakai **input harian BO** sampai data resmi masuk.', 'Angka dalam Milyar Rupiah (M).'],
       tur: [{ sel: ['#ym'], judul: 'Periode', isi: 'Pilih bulan yang ingin dilihat.' }, { sel: ['#kat'], judul: 'Kategori produk', isi: 'Semua, KUR, atau NON KUR.' },
         { sel: ['#m3'], judul: 'Kartu kinerja', isi: 'Realisasi vs target bulan ini (MtD), sejak awal tahun (seasonal), dan setahun penuh.' }, { sel: ['#tabs', '#tbl'], judul: 'Rincian', isi: 'Per produk (KUR per bank & NON KUR per produk), per RO, dan per BO.' }] },

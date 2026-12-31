@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kinerja Hari Ini · SiBroMo 3.0</title>
+  <meta name="theme-color" content="#0B1120">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/favicon.ico?v=3.4.3" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="./icons/favicon-32.png?v=3.4.3" type="image/png" sizes="32x32">
+  <link rel="icon" href="./icons/favicon-48.png?v=3.4.3" type="image/png" sizes="48x48">
+  <link rel="icon" href="./icons/icon-192.png?v=3.4.3" type="image/png" sizes="192x192">
+  <link rel="preload" href="./assets/fonts/PlusJakartaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/tv.css">
+  <link rel="stylesheet" href="./css/hariini.css">
+</head>
+<body class="tv">
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="tv-prog" id="prog"></div>
+      <header class="tv-top">
+        <div class="brand"><span data-logo="sibromo" data-h="26"></span><span class="sep"></span><span data-logo="askrindo" data-h="28"></span></div>
+        <div class="ttl"><div class="k">KINERJA HARI INI <span class="u">Nasional · BO &amp; RO</span></div><h1 id="judul">Aktivitas Subrogasi Hari Ini</h1></div>
+        <span class="hi-live" id="live" role="status"><i></i><span>Memuat…</span></span>
+        <span class="tv-clock" id="clock"></span>
+        <button class="tv-btn" id="bTema" aria-label="Mode gelap/terang" title="Mode gelap/terang">☀︎/☾</button>
+        <button class="tv-btn" id="bFull" aria-label="Layar penuh" title="Layar penuh">⛶</button>
+        <button class="tv-btn" id="bKeluar" aria-label="Keluar" title="Keluar">⇦</button>
+      </header>
+      <main class="tv-body" id="tvBody"><div class="tv-msg">Memuat aktivitas hari ini…</div></main>
+      <div class="hi-toast" id="toast" aria-live="polite"></div>
+      <footer class="tv-bot">
+        <div class="dots" id="dots"></div>
+        <span class="tv-stat" id="stat"></span>
+        <div class="ctrl"><button id="bPrev" aria-label="Sebelumnya">‹</button><button id="bPlay" aria-label="Jeda/putar">❚❚</button><button id="bNext" aria-label="Berikutnya">›</button></div>
+        <span class="credit" id="credit">Created by Subrogation Division PT Askrindo</span>
+      </footer>
+    </div>
+  </div>
+  <script>try{var t=localStorage.getItem('sb_tema_tv');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script src="./js/config.js"></script>
+  <script src="./js/hariini.js"></script>
+</body>
+</html>
