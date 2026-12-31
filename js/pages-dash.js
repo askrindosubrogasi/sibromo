@@ -288,6 +288,8 @@
       $('#pip', el).onchange = (e) => { st.pipeline = e.target.checked; A.store.set('st_prog', st); muat(); };
       ikatFilter(el, st, () => { A.store.set('st_prog', st); A.route(); });
       el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || !D0) return; if (b.dataset.a === 'xls') eksporProg(D0); if (b.dataset.a === 'pdf') pdfProg(D0, b); });
+      $('#isi', el).addEventListener('click', (e) => { const k = e.target.closest('[data-pk]'); if (k && D0) bukaProd(k.dataset.pk, D0); });
+      tipGrafik($('#isi', el));
       const muat = () => { $('#isi', el).innerHTML = skel(8); swr('prognosa', { horizon: st.horizon, ro: st.ro, bo: st.bo, produk: st.produk, pipeline: st.pipeline }, (d) => { if (!aktif()) return; D0 = d; tulis(d); }).catch((e) => { if (aktif()) $('#isi', el).innerHTML = '<div class="card pad">' + kosong('Gagal memuat', esc(e.message)) + '</div>'; }); };
       function tulis(d) {
         const t = d.total, hz = d.horizon;
@@ -295,32 +297,116 @@
           '<div class="card metric"><div class="row between"><span class="ic bg-info" style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center">' + ic('sliders') + '</span>' + pill('Interval Kepercayaan', 'navy') + '</div><div class="lab mt-s">Rentang Optimis – Pesimis</div><div class="big" style="font-size:24px">' + Mn(t.pes) + ' – ' + M(t.opt) + '</div><div class="foot"><span class="small muted">± 1 simpangan baku galat 6 bulan (' + M(d.sd) + ')</span></div></div>' +
           '<div class="card metric"><div class="row between"><span class="ic bg-good" style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center">' + ic('money') + '</span>' + pill(hz === 'tahun' ? 'YtD' : hz === 'bulan' ? 'Dasar' : d.hkLewat + ' / ' + d.hkBulan + ' hari kerja', 'good') + '</div><div class="lab mt-s">' + (hz === 'bulan' ? 'Dasar rata-rata tertimbang × faktor ' + String(t.faktor).replace('.', ',') : hz === 'tahun' ? 'Realisasi s.d. hari ini' : 'Realisasi s.d. hari ini') + '</div><div class="big">' + M(hz === 'bulan' ? t.dasar : hz === 'tahun' ? t.ytd : t.aktual) + '</div><div class="foot"><span class="small muted">Laju aktual: <b>' + M(d.laju, 2) + ' / hari kerja</b></span></div></div>' +
           '<div class="card metric"><div class="row between"><span class="ic bg-orange" style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center">' + ic('clock') + '</span>' + pill(t.perluHarian <= d.laju ? 'Status: Aman' : 'Perlu percepatan', t.perluHarian <= d.laju ? 'good' : 'warn') + '</div><div class="lab mt-s">Laju harian dibutuhkan</div><div class="big">' + M(t.perluHarian, 2) + ' <span class="small muted">/ hari kerja</span></div><div class="foot"><span class="small muted">' + (hz === 'tahun' ? t.sisaHK + ' hari kerja tersisa' : hz === 'bulan' ? t.hk + ' hari kerja bulan depan' : d.sisaHK + ' hari kerja tersisa') + '</span></div></div></div>';
-        let grafik = '', tbl = '';
-        if (hz === 'minggu') {
-          grafik = C.batang({ bars: d.rows.map((r) => ({ label: r.label, stack: [{ v: Math.max(0, Math.min(r.aktual, r.prognosa)), color: 'var(--navy)' }, { v: Math.max(0, r.prognosa - r.aktual), color: 'var(--orange)' }, { v: r.pipeline, color: 'var(--non)' }], top: Mn(r.prognosa + r.pipeline) })), target: d.rows.length ? d.rows.reduce((s, r) => s + r.target, 0) / d.rows.length : 0, targetLabel: 'Target proporsional', h: 260 });
-          tbl = tabel([{ l: 'Minggu', f: (r) => '<b>' + r.label + ': ' + A.tglS(r.dari) + '–' + A.tglS(r.sampai) + '</b><div>' + pill(r.jenis, r.jenis === 'Aktual' ? 'navy' : r.jenis === 'Prognosa' ? 'orange' : 'info') + '</div>' }, { l: 'Hari Kerja', n: 1, k: 'hk' }, { l: 'Realisasi / Prognosa (M)', n: 1, f: (r) => '<b class="' + (r.jenis === 'Prognosa' ? 't-orange' : '') + '">' + Mn(r.prognosa) + ' M</b>' }, { l: 'Weighted Pipeline (M)', n: 1, f: (r) => Mn(r.pipeline) + ' M' }, { l: 'Target Proporsional (M)', n: 1, f: (r) => Mn(r.target) + ' M' }, { l: '% Capai', n: 1, f: (r) => '<span class="' + kelas(r.target ? (r.prognosa + r.pipeline) / r.target : null) + '">' + pct(r.target ? (r.prognosa + r.pipeline) / r.target : null) + '</span>' }],
-            d.rows.concat([{ _cls: 'sub', label: 'Total', dari: '', sampai: '', jenis: t.label, hk: d.hkBulan, prognosa: t.prognosa - t.pipeline, pipeline: t.pipeline, target: t.target }]));
-        } else if (hz === 'bulan') {
-          grafik = C.batang({ bars: d.rows.map((r) => ({ label: r.label, v: r.aktual, color: r.jenis === 'Berjalan' ? 'var(--orange)' : 'var(--navy)', top: Mn(r.aktual) })).concat([{ label: t.label + ' (P)', stack: [{ v: t.prognosa - t.pipeline, color: 'var(--orange)' }, { v: t.pipeline, color: 'var(--non)' }], top: Mn(t.prognosa) }]), target: t.target, targetLabel: 'Target ' + t.label, h: 260 });
-          tbl = tabel([{ l: 'Bulan', k: 'label' }, { l: 'Bobot', n: 1, k: 'bobot' }, { l: 'Realisasi (M)', n: 1, f: (r) => Mn(r.aktual) }, { l: 'Keterangan', f: (r) => pill(r.jenis, r.jenis === 'Berjalan' ? 'orange' : 'navy') }], d.rows);
-        } else {
-          grafik = C.garis({ labels: d.rows.map((r) => r.label), series: [{ name: 'Target', data: d.rows.map((r) => r.target), color: 'var(--text-3)', dash: true, dots: false }, { name: 'Prognosa', data: d.rows.map((r) => r.prognosa), color: 'var(--orange)', width: 2.4 }, { name: 'Aktual', data: d.rows.map((r) => (r.jenis === 'Prognosa' ? null : r.aktual)), color: 'var(--navy)', width: 3, area: true }], h: 260 });
-          tbl = tabel([{ l: 'Bulan', k: 'label' }, { l: 'Jenis', f: (r) => pill(r.jenis, r.jenis === 'Aktual' ? 'navy' : r.jenis === 'Prognosa' ? 'orange' : 'info') }, { l: 'Aktual (M)', n: 1, f: (r) => Mn(r.aktual) }, { l: 'Prognosa (M)', n: 1, f: (r) => Mn(r.prognosa) }, { l: 'Target (M)', n: 1, f: (r) => Mn(r.target) }, { l: '% Capai', n: 1, f: (r) => '<span class="' + kelas(r.target ? r.prognosa / r.target : null) + '">' + pct(r.target ? r.prognosa / r.target : null) + '</span>' }],
-            d.rows.concat([{ _cls: 'sub', label: 'Total ' + t.label, jenis: 'Prognosa', aktual: t.ytd, prognosa: t.prognosa, target: t.target }]));
-        }
-        $('#isi', el).innerHTML = kartu + '<div class="grid g-1-2 mt"><div class="card"><div class="card-h"><div><h3>Grafik Proyeksi</h3><p>Dalam Milyar Rupiah</p></div><div class="legend"><span><i class="dotc" style="background:var(--navy)"></i>Aktual</span><span><i class="dotc" style="background:var(--orange)"></i>Prognosa</span><span><i class="dotc" style="background:var(--non)"></i>Weighted pipeline</span></div></div><div class="card-b">' + grafik + '<p class="small muted">Rentang optimis–pesimis: ' + M(t.pes) + ' – ' + M(t.opt) + ' (±1 SD).</p></div></div>' +
+        const { grafik, tbl } = rincianProg(d);
+        $('#isi', el).innerHTML = kartu + '<div class="grid g-1-2 mt"><div class="card"><div class="card-h"><div><h3>Grafik Proyeksi</h3><p>Dalam Milyar Rupiah</p></div><div class="legend"><span><i class="dotc" style="background:var(--pg-a)"></i>Aktual</span><span><i class="dotc" style="background:var(--orange)"></i>Prognosa</span><span><i class="dotc" style="background:var(--non)"></i>Weighted pipeline</span></div></div><div class="card-b">' + grafik + '<p class="small muted">Rentang optimis–pesimis: ' + M(t.pes) + ' – ' + M(t.opt) + ' (±1 SD).</p></div></div>' +
           '<div class="card"><div class="card-h"><div><h3>Rincian ' + (hz === 'minggu' ? 'per Minggu (Bulan Berjalan)' : hz === 'bulan' ? 'Dasar Rata-rata Tertimbang' : 'per Bulan') + '</h3></div>' + (hz === 'minggu' ? pill(d.hkBulan + ' Hari Kerja Efektif', 'navy') : '') + '</div>' + tbl + '</div></div>' +
-          '<div class="card mt pad"><div class="row" style="align-items:flex-start"><span class="ic bg-navy" style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center">' + ic('info') + '</span><div style="flex:1"><h2>Metodologi Perhitungan Prognosa</h2><p class="muted small" style="margin:4px 0 12px">Parameter standar Divisi Subrogasi Kantor Pusat untuk proyeksi penerimaan recoveries.</p><div class="grid g4">' +
-          [['1. Rata-rata tertimbang 6 bulan', 'Bobot 6 untuk bulan terbaru hingga 1 untuk bulan terlama.'], ['2. Faktor musiman', 'Realisasi bulan yang sama tahun lalu ÷ rata-rata bulanan tahun lalu (saat ini ' + String(d.faktor).replace('.', ',') + ').'], ['3. Laju harian × sisa hari kerja', 'Bulan berjalan: realisasi s.d. hari ini + laju harian × sisa hari kerja; dibagi per minggu menurut hari kerja.'], ['4. Rentang ±1 simpangan baku', 'Optimis/pesimis dari simpangan baku selisih prognosa vs aktual 6 bulan terakhir; opsional + weighted pipeline jatuh tempo.']]
+          grupProd(d) +
+          '<div class="card mt pad"><div class="row" style="align-items:flex-start"><span class="ic bg-navy" style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center">' + ic('info') + '</span><div style="flex:1"><h2>Metodologi Perhitungan Prognosa</h2><p class="muted small" style="margin:4px 0 12px">Parameter standar Divisi Subrogasi Kantor Pusat untuk proyeksi penerimaan recoveries.</p><div class="grid pg-met">' +
+          [['1. Rata-rata tertimbang 6 bulan', 'Bobot 6 untuk bulan terbaru hingga 1 untuk bulan terlama.'], ['2. Faktor musiman', 'Realisasi bulan yang sama tahun lalu ÷ rata-rata bulanan tahun lalu (saat ini ' + String(d.faktor).replace('.', ',') + ').'], ['3. Laju harian × sisa hari kerja', 'Bulan berjalan: realisasi s.d. hari ini + laju harian × sisa hari kerja; dibagi per minggu menurut hari kerja.'], ['4. Rentang ±1 simpangan baku', 'Optimis/pesimis dari simpangan baku selisih prognosa vs aktual 6 bulan terakhir; opsional + weighted pipeline jatuh tempo.']].concat(d.produk && d.produk.length ? [['5. Per bank & per CoB', 'Metode yang sama dihitung untuk tiap bank dan CoB, lalu disesuaikan proporsional agar jumlahnya sama dengan prognosa total. Karena itu angkanya bisa sedikit berbeda dari hasil saringan satu produk.']] : [])
             .map((m) => '<div class="box" style="margin:0"><b>' + m[0] + '</b><div class="small muted mt-s">' + m[1] + '</div></div>').join('') + '</div></div></div></div>';
       }
       muat();
     }
   };
+  // keterangan nilai saat batang grafik kecil disorot (tetikus)
+  function tipGrafik(root) {
+    let tip = null; const buang = () => { if (tip) { tip.remove(); tip = null; } };
+    root.addEventListener('mouseover', (e) => {
+      const t = e.target.closest('[data-tip]'); buang(); if (!t) return;
+      const q = t.getBoundingClientRect(), p = t.dataset.tip.split('|'); tip = document.createElement('div'); tip.className = 'agp-tip'; tip.setAttribute('role', 'tooltip'); tip.innerHTML = '<b>' + esc(p[0]) + '</b>' + p.slice(1).map((x) => '<div>' + esc(x) + '</div>').join('') + (p.length < 2 ? '<div>Belum ada nilai</div>' : ''); document.body.appendChild(tip);
+      tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, q.left + q.width / 2 - tip.offsetWidth / 2)) + 'px'; tip.style.top = (q.top - tip.offsetHeight - 6 < 8 ? q.bottom + 6 : q.top - tip.offsetHeight - 6) + 'px';
+    });
+    root.addEventListener('mouseleave', buang); root.addEventListener('click', buang); window.addEventListener('scroll', buang, { passive: true }); window.addEventListener('hashchange', buang);
+  }
+  // Grafik & tabel rincian satu seri (total, atau satu produk di jendela rincian)
+  function rincianProg(d) {
+    const t = d.total, hz = d.horizon;
+    let grafik = '', tbl = '';
+    if (hz === 'minggu') {
+      grafik = C.batang({ bars: d.rows.map((r) => ({ label: r.label, stack: [{ v: Math.max(0, Math.min(r.aktual, r.prognosa)), color: 'var(--pg-a)' }, { v: Math.max(0, r.prognosa - r.aktual), color: 'var(--orange)' }, { v: r.pipeline, color: 'var(--non)' }], top: Mn(r.prognosa + r.pipeline) })), target: d.rows.length ? d.rows.reduce((s, r) => s + r.target, 0) / d.rows.length : 0, targetLabel: 'Target proporsional', h: 260, w: d.lebar });
+      tbl = tabel([{ l: 'Minggu', f: (r) => '<b>' + r.label + (r.dari ? ': ' + A.tglS(r.dari) + '–' + A.tglS(r.sampai) : '') + '</b><div>' + pill(r.jenis, r.jenis === 'Aktual' ? 'navy' : r.jenis === 'Prognosa' ? 'orange' : 'info') + '</div>' }, { l: 'Hari Kerja', n: 1, k: 'hk' }, { l: 'Realisasi / Prognosa (M)', n: 1, f: (r) => '<b class="' + (r.jenis === 'Prognosa' ? 't-orange' : '') + '">' + Mn(r.prognosa) + ' M</b>' }, { l: 'Weighted Pipeline (M)', n: 1, f: (r) => Mn(r.pipeline) + ' M' }, { l: 'Target Proporsional (M)', n: 1, f: (r) => Mn(r.target) + ' M' }, { l: '% Capai', n: 1, f: (r) => '<span class="' + kelas(r.target ? (r.prognosa + r.pipeline) / r.target : null) + '">' + pct(r.target ? (r.prognosa + r.pipeline) / r.target : null) + '</span>' }],
+        d.rows.concat([{ _cls: 'sub', label: 'Total', dari: '', sampai: '', jenis: t.label, hk: d.hkBulan, prognosa: t.prognosa - t.pipeline, pipeline: t.pipeline, target: t.target }]));
+    } else if (hz === 'bulan') {
+      grafik = C.batang({ bars: d.rows.map((r) => ({ label: r.label, v: r.aktual, color: r.jenis === 'Berjalan' ? 'var(--orange)' : 'var(--pg-a)', top: Mn(r.aktual) })).concat([{ label: t.label + ' (P)', stack: [{ v: t.prognosa - t.pipeline, color: 'var(--orange)' }, { v: t.pipeline, color: 'var(--non)' }], top: Mn(t.prognosa) }]), target: t.target, targetLabel: 'Target ' + t.label, h: 260, w: d.lebar });
+      tbl = tabel([{ l: 'Bulan', k: 'label' }, { l: 'Bobot', n: 1, k: 'bobot' }, { l: 'Realisasi (M)', n: 1, f: (r) => Mn(r.aktual) }, { l: 'Keterangan', f: (r) => pill(r.jenis, r.jenis === 'Berjalan' ? 'orange' : 'navy') }], d.rows);
+    } else {
+      grafik = C.garis({ labels: d.rows.map((r) => r.label), series: [{ name: 'Target', data: d.rows.map((r) => r.target), color: 'var(--text-3)', dash: true, dots: false }, { name: 'Prognosa', data: d.rows.map((r) => r.prognosa), color: 'var(--orange)', width: 2.4 }, { name: 'Aktual', data: d.rows.map((r) => (r.jenis === 'Prognosa' ? null : r.aktual)), color: 'var(--pg-a)', width: 3, area: true }], h: 260, w: d.lebar });
+      tbl = tabel([{ l: 'Bulan', k: 'label' }, { l: 'Jenis', f: (r) => pill(r.jenis, r.jenis === 'Aktual' ? 'navy' : r.jenis === 'Prognosa' ? 'orange' : 'info') }, { l: 'Aktual (M)', n: 1, f: (r) => Mn(r.aktual) }, { l: 'Prognosa (M)', n: 1, f: (r) => Mn(r.prognosa) }, { l: 'Target (M)', n: 1, f: (r) => Mn(r.target) }, { l: '% Capai', n: 1, f: (r) => '<span class="' + kelas(r.target ? r.prognosa / r.target : null) + '">' + pct(r.target ? r.prognosa / r.target : null) + '</span>' }],
+        d.rows.concat([{ _cls: 'sub', label: 'Total ' + t.label, jenis: 'Prognosa', aktual: t.ytd, prognosa: t.prognosa, target: t.target }]));
+    }
+    return { grafik, tbl };
+  }
+
+  // ---- Proyeksi per produk: KUR per bank & NON KUR per CoB (3.9.4)
+  const namaProd = (n) => String(n || '').replace(/^(NON\s+)?KUR\s*[-–]\s*/i, '').replace(/^KUR tanpa/, 'Tanpa');
+  const blnP = (l) => String(l).split(' ')[0].slice(0, 3);
+  const signR = (n) => (Math.round(n) === 0 ? 'Rp 0' : (n > 0 ? '+' : '-') + A.rpPendek(Math.abs(n)));
+  const adaIsi = (r) => !!(r.prognosa || r.target || r.pipeline || r.aktual || r.a.some((v) => v));
+  /** Kolom grafik kecil satu produk; warna & arti sama dengan Grafik Proyeksi total. */
+  function kolomProd(r, d) {
+    if (d.horizon === 'bulan') {
+      return d.rows.map((w, i) => ({ l: blnP(w.label), ket: w.label, a: w.jenis === 'Berjalan' ? 0 : r.a[i], p: w.jenis === 'Berjalan' ? r.a[i] : 0, w: 0, t: 0, jalan: w.jenis === 'Berjalan' }))
+        .concat([{ l: blnP(d.total.label) + ' (P)', ket: d.total.label + ' (prognosa)', a: 0, p: r.prognosa - r.pipeline, w: r.pipeline, t: r.target }]);
+    }
+    return d.rows.map((w, i) => { const a = Math.max(0, Math.min(r.a[i], r.p[i])); return { l: d.horizon === 'minggu' ? 'Mg ' + (i + 1) : w.label, ket: d.horizon === 'minggu' ? w.label + ' · ' + A.tglS(w.dari) + '–' + A.tglS(w.sampai) : w.label, a, p: Math.max(0, r.p[i] - a), w: r.w[i], t: r.t[i] }; });
+  }
+  function grafikKecil(r, d) {
+    const kol = kolomProd(r, d), W = 256, H = 136, atas = 20, bwh = 20, mx = Math.max.apply(null, kol.map((k) => Math.max(k.a + k.p + k.w, k.t)).concat([1])), Y = (v) => H - bwh - v / mx * (H - atas - bwh), bw = W / kol.length, w = Math.min(24, bw * 0.62);
+    const sat = mx >= 1e9 ? 1e9 : 1e6, n = kol.length > 8, tulis = (v) => (v ? (v / sat).toFixed(sat === 1e9 ? (mx >= 1e10 ? 1 : 2) : v / sat >= 10 ? 0 : 1).replace('.', ',') : '0');
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="' + esc('Proyeksi ' + namaProd(r.nama) + ': ' + kol.map((k) => k.ket + ' ' + A.rpPendek(k.a + k.p + k.w)).join('; ')) + '"><line class="grid-l" x1="0" x2="' + W + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
+    kol.forEach((k, i) => {
+      const x = bw * i + (bw - w) / 2, seg = [[k.a, 'var(--pg-a)'], [k.p, 'var(--orange)'], [k.w, 'var(--non)']].filter((q) => q[0] > 0); let dasar = 0;
+      seg.forEach((q, z) => { const y1 = Y(dasar), y0 = Y(dasar + q[0]), akhir = z === seg.length - 1, h = Math.max(1, y1 - y0 - (z ? 2 : 0)), rd = akhir ? Math.min(4, h / 2) : 0, yb = y1 - (z ? 2 : 0), yt = yb - h; g += '<path d="M' + x + ' ' + yb + 'V' + (yt + rd) + 'Q' + x + ' ' + yt + ' ' + (x + rd) + ' ' + yt + 'H' + (x + w - rd) + 'Q' + (x + w) + ' ' + yt + ' ' + (x + w) + ' ' + (yt + rd) + 'V' + yb + 'Z" fill="' + q[1] + '"/>'; dasar += q[0]; });
+      if (k.t) ['pg-th', 'pg-t'].forEach((c) => { g += '<line x1="' + (x - 3) + '" x2="' + (x + w + 3) + '" y1="' + Y(k.t) + '" y2="' + Y(k.t) + '" class="' + c + '"/>'; });
+      if (!n) g += '<text x="' + (x + w / 2) + '" y="' + (Math.min(Y(dasar), k.t && Math.abs(Y(k.t) - Y(dasar)) < 14 ? Y(k.t) : 999) - 5) + '" text-anchor="middle" class="pg-v">' + tulis(dasar) + '</text>';
+      g += '<text x="' + (x + w / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + esc(n ? k.l.slice(0, 1) : k.l) + '</text>';
+      g += '<rect x="' + bw * i + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent" data-tip="' + esc([k.ket].concat(k.a ? ['Aktual ' + A.rpPendek(k.a)] : [], k.p ? [(k.jalan ? 'Realisasi berjalan ' : 'Prognosa ') + A.rpPendek(k.p)] : [], k.w ? ['Weighted pipeline ' + A.rpPendek(k.w)] : [], k.t ? ['Target ' + A.rpPendek(k.t)] : []).join('|')) + '"/>';
+    });
+    return { svg: g + '</svg>', sat: sat === 1e9 ? 'milyar' : 'juta' };
+  }
+  function kartuProd(r, d) {
+    const g = grafikKecil(r, d);
+    return '<button type="button" class="pg-k" data-pk="' + esc(r.kode) + '" aria-label="Buka rincian proyeksi ' + esc(namaProd(r.nama)) + '"><span class="pg-kh"><b>' + esc(namaProd(r.nama)) + '</b>' + (r.target ? pill(pct(r.pct), kelas(r.pct)) : '') + '</span><span class="pg-n">' + A.rpPendek(r.prognosa) + '<small>grafik: Rp ' + g.sat + '</small></span>' + g.svg +
+      '<span class="pg-kf">' + (r.target ? '<span>Target <b>' + A.rpPendek(r.target) + '</b></span><span class="' + (r.gap >= 0 ? 'good' : 'bad') + '">' + signR(r.gap) + '</span>' : '<span>Target belum diisi</span>') + '</span></button>';
+  }
+  const jumProd = (l) => { const j = (k) => l.reduce((x, r) => x + (r[k] || 0), 0), o = { prognosa: j('prognosa'), target: j('target'), pipeline: j('pipeline'), aktual: j('aktual') }; o.gap = o.prognosa - o.target; o.pct = o.target ? o.prognosa / o.target : null; return o; };
+  function tabelProd(l, d, judul) {
+    const hz = d.horizon, m2 = (v) => Mn(v, 2);
+    return tabel([{ l: judul, f: (r) => (r._cls ? esc(r.nama) : '<b>' + esc(namaProd(r.nama)) + '</b>') }]
+      .concat(hz === 'bulan' ? [{ l: 'Dasar tertimbang (M)', n: 1, f: (r) => m2(r.aktual) }, { l: 'Faktor musiman', n: 1, f: (r) => (r._cls ? '' : r.faktor.toFixed(2).replace('.', ',')) }] : [{ l: 'Realisasi s.d. hari ini (M)', n: 1, f: (r) => m2(r.aktual) }],
+        [{ l: 'Weighted pipeline (M)', n: 1, f: (r) => m2(r.pipeline) }, { l: 'Prognosa (M)', n: 1, f: (r) => '<b class="t-orange">' + m2(r.prognosa) + '</b>' }, { l: 'Rentang (M)', n: 1, f: (r) => (r._cls ? '' : m2(r.pes) + ' – ' + m2(r.opt)) }, { l: 'Target (M)', n: 1, f: (r) => (r.target ? m2(r.target) : '–') }, { l: 'Gap (M)', n: 1, f: (r) => (r.target ? '<span class="' + (r.gap >= 0 ? 'good' : 'bad') + '">' + (r.gap >= 0 ? '+' : '') + m2(r.gap) + '</span>' : '–') }, { l: '% Capai', n: 1, f: (r) => '<span class="' + kelas(r.pct) + '">' + pct(r.pct) + '</span>' }]),
+      l.concat([Object.assign({ _cls: 'sub', nama: 'Total ' + l[0].kat }, jumProd(l))]), { cards: false, kelas: 'pg-tb' });
+  }
+  const GRUP = [['KUR', 'Proyeksi KUR per Bank', 'Bank', 'bank'], ['NON KUR', 'Proyeksi NON KUR per CoB', 'CoB', 'CoB']];
+  function grupProd(d) {
+    if (!d.produk || !d.produk.length) return '';
+    const leg = '<div class="legend"><span><i class="dotc" style="background:var(--pg-a)"></i>Aktual</span><span><i class="dotc" style="background:var(--orange)"></i>Prognosa' + (d.horizon === 'bulan' ? ' / bulan berjalan' : '') + '</span>' + (d.horizon === 'tahun' ? '' : '<span><i class="dotc" style="background:var(--non)"></i>Weighted pipeline</span>') + '<span><i class="pg-lt"></i>Target</span></div>';
+    return GRUP.map(([kat, judul, kol, sat]) => {
+      const semua = d.produk.filter((r) => r.kat === kat), l = semua.filter(adaIsi), nihil = semua.filter((r) => !adaIsi(r)); if (!semua.length) return '';
+      const t = jumProd(l);
+      return '<section class="card mt pg-grup" data-grup="' + kat + '"><div class="card-h"><div><h3>' + judul + '</h3><p>' + esc(d.total.label) + ' · ' + l.length + ' ' + sat + ' · tekan kartu untuk grafik besar dan rinciannya</p></div><div class="pg-jum"><span>Prognosa ' + kat + ' <b>' + A.rpPendek(t.prognosa) + '</b></span>' + (t.target ? '<span>Target <b>' + A.rpPendek(t.target) + '</b></span>' + pill(pct(t.pct), kelas(t.pct)) : '') + '</div></div><div class="card-b">' +
+        (l.length ? leg + '<div class="pg-kartu">' + l.map((r) => kartuProd(r, d)).join('') + '</div>' + tabelProd(l, d, kol) : kosong('Belum ada data ' + kat, '')) +
+        (nihil.length && l.length ? '<p class="small muted pg-nihil">Belum ada data: ' + nihil.map((r) => esc(namaProd(r.nama))).join(', ') + '.</p>' : '') + '</div></section>';
+    }).join('');
+  }
+  function bukaProd(kode, d) {
+    const r = (d.produk || []).find((x) => x.kode === kode); if (!r) return;
+    const hz = d.horizon, x = { horizon: hz, hkBulan: d.hkBulan, lebar: innerWidth < 768 ? 500 : undefined, rows: d.rows.map((w, i) => Object.assign({}, w, { aktual: r.a[i], prognosa: r.p[i], pipeline: r.w[i], target: r.t[i] })), total: Object.assign({}, r, { label: hz === 'bulan' ? String(d.total.label).replace(/^(\S{3})\S*/, '$1') : d.total.label, ytd: r.aktual }) }, b = rincianProg(x);
+    const kv = (k, v) => '<div><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+    modal({ title: 'Proyeksi ' + (r.kat === 'KUR' ? 'KUR ' : '') + namaProd(r.nama) + ' · ' + d.total.label, size: 'wide',
+      body: '<div class="kv pg-kv">' + kv('Prognosa', M(r.prognosa, 2)) + kv('Target', r.target ? M(r.target, 2) : 'Belum diisi') + kv('Gap', r.target ? '<span class="' + (r.gap >= 0 ? 'good' : 'bad') + '">' + (r.gap >= 0 ? '+' : '') + M(r.gap, 2) + '</span>' : '–') + kv('Rentang pesimis – optimis', Mn(r.pes, 2) + ' – ' + M(r.opt, 2)) + (hz === 'bulan' ? kv('Dasar × faktor musiman', M(r.dasar, 2) + ' × ' + String(r.faktor.toFixed(2)).replace('.', ',')) : kv('Realisasi s.d. hari ini', M(r.aktual, 2))) + kv('Weighted pipeline', M(r.pipeline, 2)) + '</div>' + b.grafik + '<div class="mt">' + b.tbl + '</div>' });
+  }
   async function eksporProg(d) {
     const X = await A.Lib.xlsx(), wb = X.utils.book_new();
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(d.rows), 'Rincian');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet([d.total]), 'Total');
+    if (d.produk && d.produk.length) {
+      const hz = d.horizon, lab = d.rows.map((w) => (hz === 'minggu' ? w.label + ' (' + A.tglS(w.dari) + '–' + A.tglS(w.sampai) + ')' : w.label)), angka = (r) => ({ Kategori: r.kat, Produk: namaProd(r.nama), [hz === 'bulan' ? 'Dasar tertimbang' : 'Realisasi s.d. hari ini']: r.aktual, 'Weighted pipeline': r.pipeline, Prognosa: r.prognosa, Pesimis: r.pes, Optimis: r.opt, Target: r.target, Gap: r.gap, '% Capai': r.pct });
+      const per = []; GRUP.forEach(([kat]) => { const l = d.produk.filter((r) => r.kat === kat); if (!l.length) return; l.forEach((r) => per.push(angka(r))); const t = jumProd(l); per.push(angka(Object.assign({ kat, nama: 'TOTAL ' + kat, pes: null, opt: null }, t))); });
+      X.utils.book_append_sheet(wb, X.utils.json_to_sheet(per), 'Per Bank & CoB');
+      const rinci = []; d.produk.forEach((r) => lab.forEach((l, i) => rinci.push(Object.assign({ Kategori: r.kat, Produk: namaProd(r.nama), Periode: l, Aktual: r.a[i] }, hz === 'bulan' ? {} : { Prognosa: r.p[i], 'Weighted pipeline': r.w[i], Target: r.t[i] }))));
+      X.utils.book_append_sheet(wb, X.utils.json_to_sheet(rinci), 'Per Produk per Periode');
+    }
     X.writeFile(wb, 'Prognosa_' + d.horizon + '_' + today() + '.xlsx');
   }
   async function pdfProg(d, btn) {
@@ -330,7 +416,12 @@
       const t = d.total;
       doc.autoTable({ startY: doc.yAwal, head: [['Ukuran', 'Nilai']], body: [['Prognosa', M(t.prognosa)], ['Target', M(t.target)], ['Gap', signM(t.gap)], ['% Capaian proyeksi', pct(t.pct)], ['Rentang (pesimis–optimis)', M(t.pes) + ' – ' + M(t.opt)], ['Weighted pipeline', M(t.pipeline)], ['Laju harian dibutuhkan', M(t.perluHarian, 2)], ['Laju harian aktual', M(d.laju, 2)]], theme: 'grid', headStyles: { fillColor: [13, 44, 81] }, styles: { fontSize: 9 } });
       doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [Object.keys(d.rows[0] || {})], body: d.rows.map((r) => Object.values(r).map((v) => (typeof v === 'number' && Math.abs(v) > 1e5 ? M(v) : v))), theme: 'striped', headStyles: { fillColor: [13, 44, 81] }, styles: { fontSize: 8 } });
-      doc.text('Metode: rata-rata tertimbang 6 bulan (bobot 6..1) × faktor musiman; bulan berjalan = realisasi + laju harian × sisa hari kerja; rentang ±1 SD galat 6 bulan.', 14, doc.lastAutoTable.finalY + 10, { maxWidth: 180 });
+      if (d.produk && d.produk.length) {
+        const isi = []; GRUP.forEach(([kat]) => { const l = d.produk.filter((r) => r.kat === kat && adaIsi(r)); if (!l.length) return; const brs = (r, n) => [n, M(r.aktual, 2), M(r.pipeline, 2), M(r.prognosa, 2), r.target ? M(r.target, 2) : '–', r.target ? signR(r.gap) : '–', pct(r.pct)]; l.forEach((r) => isi.push(brs(r, (kat === 'KUR' ? 'KUR ' : '') + namaProd(r.nama)))); isi.push(brs(jumProd(l), 'Total ' + kat).map((v) => ({ content: v, styles: { fontStyle: 'bold', fillColor: [234, 240, 248] } }))); });
+        doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Bank / CoB', d.horizon === 'bulan' ? 'Dasar tertimbang' : 'Realisasi', 'Weighted pipeline', 'Prognosa', 'Target', 'Gap', '% Capai']], body: isi, theme: 'grid', headStyles: { fillColor: [13, 44, 81] }, styles: { fontSize: 8 } });
+      }
+      let yM = doc.lastAutoTable.finalY + 10; if (yM > doc.internal.pageSize.getHeight() - 24) { doc.addPage(); yM = 20; }   // jangan menimpa kaki halaman
+      doc.setFontSize(9); doc.text('Metode: rata-rata tertimbang 6 bulan (bobot 6..1) × faktor musiman; bulan berjalan = realisasi + laju harian × sisa hari kerja; rentang ±1 SD galat 6 bulan.', 14, yM, { maxWidth: 180 });
       doc.save('Prognosa_' + d.horizon + '_' + today() + '.pdf');
     } catch (e) { toast(e.message, 'bad'); } finally { A.sibuk(btn, false); }
   }

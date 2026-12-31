@@ -111,8 +111,8 @@
 
     { id: 'prognosa', menu: 'prognosa', peran: 'KP', ikon: 'trend', judul: 'Prognosa Recoveries',
       ringkas: 'Proyeksi penerimaan berbasis rata-rata tertimbang 6 bulan, faktor musiman, laju harian, dan (opsional) pipeline.',
-      langkah: ['Pilih horizon (**minggu**/**bulan**).', 'Saring RO/BO/produk bila perlu.', 'Aktifkan **sertakan pipeline** untuk menambahkan weighted pipeline yang jatuh tempo.'],
-      tur: [{ sel: ['#hz'], judul: 'Horizon', isi: 'Proyeksi mingguan atau bulanan.' }, { sel: ['#pip'], judul: 'Pipeline', isi: 'Sertakan weighted pipeline.' }, { sel: ['#isi'], judul: 'Hasil proyeksi', isi: 'Proyeksi per periode dan per unit.' }] },
+      langkah: ['Pilih horizon: **Per Minggu**, **Bulan Berikutnya**, atau **Setahun Penuh**.', 'Saring RO/BO/produk bila perlu.', 'Aktifkan **sertakan pipeline** untuk menambahkan weighted pipeline yang jatuh tempo.', 'Di bawah grafik total ada **Proyeksi KUR per Bank** dan **Proyeksi NON KUR per CoB**: satu grafik untuk tiap bank/CoB beserta targetnya. Tekan kartu untuk grafik besar dan rinciannya.', '**Unduh Excel** dan **Unduh PDF Evaluasi** ikut memuat angka per bank dan per CoB.'],
+      tur: [{ sel: ['#hz'], judul: 'Horizon', isi: 'Proyeksi mingguan atau bulanan.' }, { sel: ['#pip'], judul: 'Pipeline', isi: 'Sertakan weighted pipeline.' }, { sel: ['#isi'], judul: 'Hasil proyeksi', isi: 'Proyeksi total untuk periode yang dipilih.' }, { sel: ['.pg-grup'], judul: 'Per bank & per CoB', isi: 'Satu grafik untuk tiap bank KUR dan tiap CoB NON KUR. Tekan kartu untuk rinciannya.' }] },
 
     { id: 'leaderboard', menu: 'leaderboard', peran: 'KP RO BO', ikon: 'trophy', judul: 'Leaderboard & Reward',
       ringkas: { KP: 'Peringkat RO/BO per program reward, pengaturan bobot & program, penetapan dan penyerahan hadiah.', ALL: 'Peringkat unit pada program reward yang berjalan.' },
@@ -120,11 +120,11 @@
         ALL: ['Pilih program dan kategori.', 'Lihat peringkat dan skor komponen (recoveries, ketepatan input, kegiatan, pipeline, dll.).'] },
       tur: [{ sel: ['#prog'], judul: 'Program', isi: 'Pilih program reward.' }, { sel: ['#lvl', '#kat'], judul: 'Level & kategori', isi: 'Peringkat RO atau BO per kategori.' }] },
 
-    { id: 'impor', menu: 'impor', peran: 'KP', ikon: 'up', judul: 'Impor Data (realisasi & target)',
+    { id: 'impor', menu: 'pengaturan', rute: 'pengaturan/impor', peran: 'KP', ikon: 'up', judul: 'Impor Data (realisasi & target)',
       ringkas: 'Mengunggah laporan resmi Divisi Akuntansi dan target (.xlsx), lalu menutup buku tiap bulan agar input harian BO bulan itu terkunci.',
-      langkah: ['Pilih **jenis data** (mis. Realisasi Gabungan, KUR per Bank, Target) dan **tahun**.', 'Pilih file **.xlsx**. File dibaca di browser dan dikirim bertahap.', 'Periksa **pratinjau**: baris valid, baris bermasalah, dan konversi kode.', 'Tekan **Simpan**. Data jenis + periode yang sama diganti seluruhnya (tanpa data ganda). Sejak saat itu kinerja bulan tersebut memakai data resmi, bukan input harian BO.', 'Di **Status data kinerja per bulan**, tekan bulan yang baru diimpor: periksa perbandingan input harian BO vs data resmi per unit (bisa **Unduh Excel**).', 'Tekan **Tutup buku <bulan>**: input dan koreksi harian BO bulan itu terkunci. Data BO tidak dihapus (tetap riwayat & nilai ketepatan input di Leaderboard). Bila perlu, **Buka kembali** dengan alasan.'],
+      langkah: ['Buka menu **Pengaturan** → tab **Impor Data**.', 'Pilih **jenis data** (mis. Realisasi Gabungan, KUR per Bank, Target) dan **tahun**.', 'Pilih file **.xlsx**. File dibaca di browser dan dikirim bertahap.', 'Periksa **pratinjau**: baris valid, baris bermasalah, dan konversi kode.', 'Tekan **Simpan**. Data jenis + periode yang sama diganti seluruhnya (tanpa data ganda). Sejak saat itu kinerja bulan tersebut memakai data resmi, bukan input harian BO.', 'Di **Status data kinerja per bulan**, tekan bulan yang baru diimpor: periksa perbandingan input harian BO vs data resmi per unit (bisa **Unduh Excel**).', 'Tekan **Tutup buku <bulan>**: input dan koreksi harian BO bulan itu terkunci. Data BO tidak dihapus (tetap riwayat & nilai ketepatan input di Leaderboard). Bila perlu, **Buka kembali** dengan alasan.'],
       tips: ['Kolom produk boleh berisi kode (LC_SKBDN) atau nama (NON KUR - LC/SKBDN).', 'Revisi laporan dari Divisi Akuntansi cukup diimpor ulang untuk bulan yang sama, termasuk bulan yang sudah tutup buku.'],
-      tur: [{ sel: ['.tb-card'], judul: 'Status per bulan & tutup buku', isi: 'Hijau = data resmi, oranye = masih input harian BO, biru = sudah tutup buku. Tekan bulan untuk perbandingan dan tutup buku.' }, { sel: ['#jen'], judul: 'Jenis data', isi: 'Pilih jenis yang akan diimpor.' }, { sel: ['#fin', '#fnm'], judul: 'Pilih file', isi: 'File .xlsx sesuai templat.' }, { sel: ['#simpanImp', '#hasil'], judul: 'Pratinjau & simpan', isi: 'Periksa hasil validasi lalu simpan.' }] },
+      tur: [{ sel: ['#tb [data-t="impor"]'], judul: 'Tab Impor Data', isi: 'Impor data dan tutup buku berada di menu **Pengaturan**.' }, { sel: ['.tb-card'], judul: 'Status per bulan & tutup buku', isi: 'Hijau = data resmi, oranye = masih input harian BO, biru = sudah tutup buku. Tekan bulan untuk perbandingan dan tutup buku.' }, { sel: ['#jen'], judul: 'Jenis data', isi: 'Pilih jenis yang akan diimpor.' }, { sel: ['#fin', '#fnm'], judul: 'Pilih file', isi: 'File .xlsx sesuai templat.' }, { sel: ['#simpanImp', '#hasil'], judul: 'Pratinjau & simpan', isi: 'Periksa hasil validasi lalu simpan.' }] },
 
     { id: 'feedback', menu: 'feedback', peran: 'KP RO BO', ikon: 'msg', judul: 'Catatan & Feedback',
       ringkas: { BO: 'Membaca dan membalas catatan dari RO/KP.', ALL: 'Mengirim catatan evaluasi ke RO, BO, atau PIC; bisa dikaitkan ke jadwal, pipeline, atau anggaran.' },
@@ -153,9 +153,9 @@
       tur: [{ sel: ['#tb'], judul: 'Tab master', isi: 'Pengguna, unit, produk, dan daftar pilihan.' }, { sel: ['#tambah'], judul: 'Tambah pengguna', isi: 'Buat akun baru.' }, { sel: ['#sandiXls'], judul: 'Sandi sementara (Excel)', isi: 'Buat sandi sementara untuk pengguna terpilih.' }] },
 
     { id: 'pengaturan', menu: 'pengaturan', peran: 'KP', ikon: 'gear', judul: 'Pengaturan',
-      ringkas: 'Parameter aplikasi, mata anggaran & pagu, WhatsApp, hari libur, Mode TV, sistem, data uji, dan Penyedia AI.',
-      langkah: ['Tab **Parameter**: probabilitas, bobot produktivitas, ambang GPS, jam reminder → **Simpan Pengaturan**.', 'Tab **Anggaran**: **Mata Anggaran** (tambah, ubah, nonaktifkan), **Pagu Anggaran Pusat** (pagu awal + revisi), dan **Pagu BO & RO**.', 'Tab **WhatsApp**: simpan token Fonnte lalu **Kirim Pesan Uji**.', 'Tab **Hari Libur**: **Sinkron Hari Libur** atau tambah manual.', 'Tab **Mode TV**: buat kunci & tautan TV.', 'Tab **Sistem**: **Jalankan Sekarang** (rekap) dan bersihkan cache perangkat.', 'Tab **Data Uji**: buat data & akun dummy untuk mencoba, lalu **Hapus Semua Data Uji** sebelum go-live.', 'Tab **Penyedia AI**: tempel kunci API (Gemini/Groq/OpenRouter/Mistral), pilih model, tekan **Uji**, dan atur urutan prioritas untuk Asisten Tur Panduan.'],
-      tur: [{ sel: ['#tb'], judul: 'Tab pengaturan', isi: 'Parameter, anggaran, WhatsApp, hari libur, Mode TV, sistem, data uji, dan Penyedia AI.' }] },
+      ringkas: 'Parameter aplikasi, impor data & tutup buku, mata anggaran & pagu, WhatsApp, hari libur, Mode TV, sistem, data uji, dan Penyedia AI.',
+      langkah: ['Tab **Parameter**: probabilitas, bobot produktivitas, ambang GPS, jam reminder → **Simpan Pengaturan**.', 'Tab **Impor Data**: unggah realisasi & target (.xlsx), periksa status tiap bulan, lalu tutup buku.', 'Tab **Anggaran**: **Mata Anggaran** (tambah, ubah, nonaktifkan), **Pagu Anggaran Pusat** (pagu awal + revisi), dan **Pagu BO & RO**.', 'Tab **WhatsApp**: simpan token Fonnte lalu **Kirim Pesan Uji**.', 'Tab **Hari Libur**: **Sinkron Hari Libur** atau tambah manual.', 'Tab **Mode TV**: buat kunci & tautan TV.', 'Tab **Sistem**: **Jalankan Sekarang** (rekap) dan bersihkan cache perangkat.', 'Tab **Data Uji**: buat data & akun dummy untuk mencoba, lalu **Hapus Semua Data Uji** sebelum go-live.', 'Tab **Penyedia AI**: tempel kunci API (Gemini/Groq/OpenRouter/Mistral), pilih model, tekan **Uji**, dan atur urutan prioritas untuk Asisten Tur Panduan.'],
+      tur: [{ sel: ['#tb'], judul: 'Tab pengaturan', isi: 'Parameter, impor data, anggaran, WhatsApp, hari libur, Mode TV, sistem, data uji, dan Penyedia AI.' }] },
 
     { id: 'akun', peran: 'KP RO BO', ikon: 'users', judul: 'Akun, kata sandi & keluar',
       ringkas: 'Ganti kata sandi, pengingat hari ini, dan keluar sistem.',
@@ -260,14 +260,14 @@
     const p = peran(), menu = (A.menuPeranList ? A.menuPeranList() : []), langkah = [];
     langkah.push({ judul: 'Selamat datang di SiBroMo 3.0', isi: 'Tur ini menunjukkan tampilan dan setiap menu untuk peran **' + NAMA_PERAN[p] + '** (± 3 menit). Tekan **Lanjut** atau panah kanan, **Esc** untuk berhenti. Tur bisa diulang kapan saja dari menu **Tur Panduan**.', rute: '#/beranda' });
     TOPIK[0].tur.forEach((s) => langkah.push(Object.assign({}, s, { sel: hp() && s.sel[0] === '#sidebar .sb-nav' ? ['[data-act="sidebar"]'] : s.sel })));
-    menu.forEach((m) => { const t = TOPIK.find((x) => x.menu === m[0]); if (!t || m[0] === 'tur') return; langkah.push({ nav: m[0], judul: lbl(m), isi: pilih(t.ringkas) }); });
+    menu.forEach((m) => { const t = TOPIK.find((x) => x.menu === m[0] && !x.rute); if (!t || m[0] === 'tur') return; langkah.push({ nav: m[0], judul: lbl(m), isi: pilih(t.ringkas) }); });
     langkah.push({ nav: 'tur', judul: 'Tur Panduan', isi: 'Buka menu ini kapan saja untuk mengulang tur, membaca langkah lengkap tiap menu, atau **Tanya Asisten**.' });
-    langkah.push({ judul: 'Siap digunakan', isi: 'Tur selesai. ' + ({ BO: 'Mulailah dari **Jadwal Kegiatan** dan **Input Recoveries Harian**.', RO: 'Mulailah dari **Persetujuan** dan **Dashboard Kinerja**.', KP: 'Mulailah dari **Impor Data** dan **Kelola User & Master**.' })[p] + ' Butuh bantuan? Buka **Tur Panduan → Tanya Asisten**.' });
+    langkah.push({ judul: 'Siap digunakan', isi: 'Tur selesai. ' + ({ BO: 'Mulailah dari **Jadwal Kegiatan** dan **Input Recoveries Harian**.', RO: 'Mulailah dari **Persetujuan** dan **Dashboard Kinerja**.', KP: 'Mulailah dari **Pengaturan → Impor Data** dan **Kelola User & Master**.' })[p] + ' Butuh bantuan? Buka **Tur Panduan → Tanya Asisten**.' });
     return langkah;
   }
   function turTopik(t) {
-    const awal = t.menu && t.menu !== 'tur' && t.menu !== 'tv' ? [{ rute: '#/' + t.menu, judul: t.judul, isi: pilih(t.ringkas) }] : [{ judul: t.judul, isi: pilih(t.ringkas) }];
-    return awal.concat((t.tur || []).map((s) => Object.assign({ rute: t.menu && t.menu !== 'tur' && t.menu !== 'tv' ? '#/' + t.menu : '' }, s)))
+    const awal = t.menu && t.menu !== 'tur' && t.menu !== 'tv' ? [{ rute: '#/' + (t.rute || t.menu), judul: t.judul, isi: pilih(t.ringkas) }] : [{ judul: t.judul, isi: pilih(t.ringkas) }];
+    return awal.concat((t.tur || []).map((s) => Object.assign({ rute: t.menu && t.menu !== 'tur' && t.menu !== 'tv' ? '#/' + (t.rute || t.menu) : '' }, s)))
       .concat([{ judul: 'Langkah lengkap', isi: teksLangkah(t).map((l, i) => (i + 1) + '. ' + l).join('\n'), panjang: 1 }]);
   }
   const kunciSelesai = () => 'sbtur_' + ((A.Sesi.me && A.Sesi.me.username) || '-');
@@ -291,7 +291,7 @@
   const chatSimpan = (l) => { try { sessionStorage.setItem(kunciChat(), JSON.stringify(l.slice(-12))); } catch (e) { } };
   const kartuTopik = (t) => '<details class="tur-topik" data-tp="' + t.id + '"><summary><span class="tur-ik">' + ic(t.ikon || 'info') + '</span><span class="tur-tj"><b>' + esc(t.judul) + '</b><small>' + esc(pilih(t.ringkas)) + '</small></span>' + ic('cr', 'sm') + '</summary>' +
     '<div class="tur-badan"><ol>' + teksLangkah(t).map((l) => '<li>' + mdKecil(l) + '</li>').join('') + '</ol>' + (teksTips(t).length ? '<div class="tur-tips">' + ic('info', 'sm') + '<div>' + teksTips(t).map(mdKecil).join('<br>') + '</div></div>' : '') +
-    '<div class="row mt-s" style="gap:8px;flex-wrap:wrap">' + (t.tur || t.menu ? '<button class="btn sm pri" data-tunjuk="' + t.id + '">' + ic('zap', 'sm') + 'Tunjukkan di layar</button>' : '') + (t.menu && t.menu !== 'tur' ? '<a class="btn sm" href="#/' + t.menu + '">Buka menu</a>' : '') + '</div></div></details>';
+    '<div class="row mt-s" style="gap:8px;flex-wrap:wrap">' + (t.tur || t.menu ? '<button class="btn sm pri" data-tunjuk="' + t.id + '">' + ic('zap', 'sm') + 'Tunjukkan di layar</button>' : '') + (t.menu && t.menu !== 'tur' ? '<a class="btn sm" href="#/' + (t.rute || t.menu) + '">Buka menu</a>' : '') + '</div></div></details>';
 
   A.pages.tur = {
     judul: 'Tur Panduan', bebas: true,

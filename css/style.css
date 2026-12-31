@@ -685,3 +685,15 @@ td.rk-tl { min-width: 180px; max-width: 300px; } td.rk-deb { min-width: 140px; }
   .filters > .fld:has(> .seg) { flex: 1 1 100%; } .filters > .fld:has(> .seg) .seg { width: 100%; }
 }
 @media (max-width: 359px) { .header { padding: 0 6px; gap: 2px; } .header .icon-btn { width: 38px; } .header .hdr-logo img { max-width: 78px; height: auto; } .header .sync { padding: 0 7px; } .content { padding-left: 10px; padding-right: 10px; } }
+
+/* ================= Prognosa: proyeksi per bank & per CoB (3.9.4) */
+:root { --pg-a: var(--navy); } :root[data-theme="dark"] { --pg-a: #5E8FDD; }
+.pg-jum { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); } .pg-jum b { color: var(--text); font-family: var(--f-h); font-size: 16px; font-variant-numeric: tabular-nums; }
+.pg-kartu { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; margin: 14px 0 18px; }
+.pg-k { display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+.pg-k:hover { border-color: var(--navy); box-shadow: var(--shadow); } :root[data-theme="dark"] .pg-k:hover { border-color: var(--orange); }
+.pg-kh { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; } .pg-kh b { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; } .pg-kh .pill { flex: none; }
+.pg-n { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 700 21px/1.15 var(--f-h); font-variant-numeric: tabular-nums; } .pg-n small { font: 500 11.5px/1.2 var(--f); color: var(--text-2); }
+.pg-k .chart { margin-top: 2px; } .chart .pg-v { font-weight: 600; fill: var(--text); } .chart .pg-th { stroke: var(--surface); stroke-width: 6; } .chart .pg-t { stroke: var(--text); stroke-width: 2; stroke-linecap: round; } .pg-lt { width: 14px; height: 0; border-top: 2px solid var(--text); border-radius: 1px; }
+.pg-kf { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 8px; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; } .pg-kf b { color: var(--text); font-weight: 600; } .pg-kf .good { color: var(--good); font-weight: 600; } .pg-kf .bad { color: var(--bad); font-weight: 600; }
+.pg-tb td:first-child, .pg-tb td.n { white-space: nowrap; } .pg-nihil { margin: 12px 0 0; } .pg-met { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); } .pg-kv { margin-bottom: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } @media (min-width: 768px) { .pg-kv { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }

@@ -286,7 +286,7 @@
     judul: 'Impor Data',
     async render(el) {
       const st = { jenis: 'REAL_GAB', tahun: A.boot.tahunOperasional || new Date().getFullYear() };
-      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan › Impor Data</h1><p>Unggah .xlsx: dibaca di browser, dikirim bertahap per 2.000 baris, divalidasi server, lalu pratinjau. Data jenis + periode yang sama diganti seluruhnya — aman diulang tanpa data ganda.</p></div><div class="acts"><button class="btn" data-a="tpl">' + ic('down', 'sm') + 'Template Target KUR per Bank</button></div></div>' +
+      el.innerHTML = '<div class="page-h"><div><h2>Impor Data</h2><p>Unggah .xlsx: dibaca di browser, dikirim bertahap per 2.000 baris, divalidasi server, lalu pratinjau. Data jenis + periode yang sama diganti seluruhnya — aman diulang tanpa data ganda.</p></div><div class="acts"><button class="btn" data-a="tpl">' + ic('down', 'sm') + 'Template Target KUR per Bank</button></div></div>' +
         '<div class="card tb-card"><div class="tb-kepala"><div><h3>Status data kinerja per bulan &amp; tutup buku</h3><p class="small muted">Bulan bertanda <b>Data resmi</b> sudah memakai laporan Divisi Akuntansi: input harian BO bulan itu tidak lagi dihitung di kinerja. Pilih bulan untuk membandingkan input BO dengan data resmi, lalu tutup buku agar input BO bulan itu terkunci.</p></div>' +
         '<select class="inp" id="tbTh" aria-label="Tahun">' + [0, -1, 1].map((x) => { const y = (A.boot.tahunOperasional || new Date().getFullYear()) + x; return y; }).sort().map((y) => '<option' + (y === new Date().getFullYear() ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></div><div class="tb-grid" id="tbGrid">' + skel(2) + '</div></div>' +
         '<div class="grid g4 kpis" id="jen">' + JENIS.map((j) => '<div class="card kpi" data-j="' + j[0] + '" style="min-height:140px"><div class="top"><span class="ic bg-navy">' + ic(/TARGET/.test(j[0]) ? 'target' : 'db') + '</span></div><b>' + esc(j[1]) + '</b><div class="lab small">' + esc(j[2]) + '</div></div>').join('') + '</div>' +
@@ -400,11 +400,12 @@
   A.pages.pengaturan = {
     judul: 'Pengaturan',
     async render(el, args, aktif) {
-      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Mata anggaran & pagu, probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, analisa Beranda, koneksi WhatsApp, hari libur, Penyedia AI</p></div><div class="acts"><a class="btn" href="#/impor">' + ic('up', 'sm') + 'Impor Data</a><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="anggaran">Anggaran</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button><button data-t="uji">Data Uji</button><button data-t="ai">Penyedia AI</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div>';
+      el.innerHTML = '<div class="page-h"><div><h1>Pengaturan</h1><p>Impor data & tutup buku, mata anggaran & pagu, probabilitas, bobot produktivitas, ambang GPS, jam reminder, Mode TV, analisa Beranda, koneksi WhatsApp, hari libur, Penyedia AI</p></div><div class="acts"><a class="btn" href="#/admin">' + ic('users', 'sm') + 'Kelola User & Master</a></div></div><div class="card"><div class="tabs" id="tb"><button data-t="umum" class="on">Umum</button><button data-t="impor">Impor Data</button><button data-t="anggaran">Anggaran</button><button data-t="wa">Koneksi WhatsApp</button><button data-t="libur">Hari Libur</button><button data-t="tv">Mode TV</button><button data-t="sistem">Sistem</button><button data-t="uji">Data Uji</button><button data-t="ai">Penyedia AI</button></div><div class="card-b" id="isi">' + skel(6) + '</div></div><div id="isiImpor" class="mt" hidden></div>';
       let C0 = null;
       const tab = async (t) => {
         $$('#tb button', el).forEach((b) => b.classList.toggle('on', b.dataset.t === t));
-        const box = $('#isi', el); box.innerHTML = skel(5); box.onclick = box.onchange = null;
+        const box = $('#isi', el), luar = $('#isiImpor', el); box.hidden = t === 'impor'; luar.hidden = t !== 'impor'; luar.innerHTML = ''; box.innerHTML = t === 'impor' ? '' : skel(5); box.onclick = box.onchange = null;
+        if (t === 'impor') { const w = document.createElement('div'); luar.appendChild(w); return A.pages.impor.render(w); }   // kartu impor tampil di bawah deretan tab
         if (t === 'anggaran') return A.aturAnggaran(box, args[0] === 'anggaran' ? args[1] : '');
         try { if (!C0) C0 = await get('config.get', {}, { ttl: 30 }); } catch (e) { box.innerHTML = kosong('Gagal', esc(e.message)); return; }
         const v = {}; C0.config.forEach((c) => (v[c.kunci] = c.nilai));
@@ -497,8 +498,9 @@
           muatUji();
         }
       };
-      $('#tb', el).onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) tab(b.dataset.t); };
-      tab(args[0] || 'umum');
+      $('#tb', el).onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; history.replaceState(null, '', '#/pengaturan' + (b.dataset.t === 'umum' ? '' : '/' + b.dataset.t)); tab(b.dataset.t); };
+      tab(args[0] && $('#tb [data-t="' + String(args[0]).replace(/[^a-z]/g, '') + '"]', el) ? args[0] : 'umum');
+      const on = $('#tb .on', el); if (on && on.dataset.t !== 'umum') { const tb = $('#tb', el); tb.scrollLeft = on.offsetLeft - tb.offsetLeft - 24; }
     }
   };
 
@@ -605,7 +607,6 @@
   A.pages.feedback.muat = () => [['feedback.list', {}]];
   A.pages.dokumen.muat = () => [['dok.list', { q: '', semua: false }]];
   A.pages.leaderboard.muat = () => [['lb.get', { program: '', level: A.boot.me.role === 'RO' ? 'RO' : 'BO' }]];
-  A.pages.impor.muat = () => [['tutupbuku.status', { tahun: new Date().getFullYear() }]];
-  A.pages.pengaturan.muat = () => [['config.get', {}]];
+  A.pages.pengaturan.muat = () => [['config.get', {}], ['tutupbuku.status', { tahun: new Date().getFullYear() }]];
   A.pages.admin.muat = () => [['user.list', {}]];
 })();

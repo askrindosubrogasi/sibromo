@@ -4,9 +4,9 @@
   'use strict';
   const W = window, D = document;
   const CFG = W.APP_CONFIG || {};
-  const VERSI = '3.9.3';
+  const VERSI = '3.9.4';
   // Versi backend minimum yang dibutuhkan frontend ini (lihat CATATAN-PEMBARUAN.md)
-  const BACKEND_MIN = '3.9.1';
+  const BACKEND_MIN = '3.9.4';
   const versiKurang = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   let peringatanVersi = false;
 
@@ -456,7 +456,7 @@
   const MENU = {
     KP: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
       ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['prognosa', 'Prognosa Recoveries', 'trend'], ['leaderboard', 'Leaderboard & Reward', 'trophy'],
-      ['impor', 'Pengaturan > Impor Data', 'up'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv'],
+      ['feedback', 'Catatan & Feedback', 'msg', 'feedback'], ['laporan', 'Laporan & Unduh', 'down'], ['dokumen', 'Dokumen & SOP', 'book'], ['tur', 'Tur Panduan', 'compass'], ['tv', 'Mode TV', 'tv'],
       ['admin', 'Kelola User & Master', 'users'], ['pengaturan', 'Pengaturan', 'gear']],
     RO: [['beranda', 'Beranda', 'home'], ['kinerja', 'Dashboard Kinerja', 'zap'], ['dashpipe', 'Dashboard Pipeline & Produktivitas', 'chart'], ['persetujuan', 'Persetujuan', 'approve', 'approval'],
       ['jadwal', 'Jadwal Kegiatan', 'cal'], ['realisasi', 'Realisasi Kegiatan', 'pin'], ['rekon', 'Monitoring Rekonsiliasi', 'rekon', 'rekon'], ['pipeline', 'Pipeline Recoveries', 'pipe', 'overdue'], ['anggaran', 'Anggaran', 'wallet'], ['leaderboard', 'Leaderboard', 'trophy'], ['feedback', 'Catatan & Feedback', 'msg', 'feedback'],
@@ -705,6 +705,7 @@
     const r = parseHash();
     if (r.name === 'tv') { W.open('tv.html', '_blank'); history.replaceState(null, '', '#/' + (App.page || 'beranda')); return; }
     if (/^berkas=/.test(location.hash.replace('#', ''))) { bukaBerkas(location.hash.split('=')[1]); history.replaceState(null, '', '#/beranda'); return; }
+    if (r.name === 'impor') { r.name = 'pengaturan'; r.args = ['impor']; history.replaceState(null, '', '#/pengaturan/impor'); }   // alamat lama (sebelum 3.9.4) tetap berlaku
     let pg = App.pages[r.name];
     const izin = menuPeran().map((m) => m[0]).concat(['akun']);
     if (!pg || (izin.indexOf(r.name) < 0 && !pg.bebas)) { pg = App.pages.beranda; r.name = 'beranda'; r.args = []; }
